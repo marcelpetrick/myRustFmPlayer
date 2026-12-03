@@ -10,7 +10,9 @@
 pub mod app_credentials;
 pub mod cli;
 pub mod dependencies;
+pub mod http;
 pub mod i18n;
+pub mod lastfm;
 pub mod model;
 pub mod settings;
 pub mod storage;

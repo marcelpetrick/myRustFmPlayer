@@ -94,7 +94,9 @@ mod tests {
 
     #[test]
     fn reports_installed_and_missing_tools() {
-        let _guard = crate::i18n::LANGUAGE_LOCK.lock().unwrap();
+        let _guard = crate::i18n::LANGUAGE_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         crate::i18n::set_language("en");
         let ok = check_external_dependencies(&["a", "b"], |_| Some(PathBuf::from("/x")));
         assert!(ok.is_ok());

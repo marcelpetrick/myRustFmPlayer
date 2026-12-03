@@ -265,7 +265,9 @@ mod tests {
 
     #[test]
     fn translate_switch_and_fallbacks() {
-        let _guard = LANGUAGE_LOCK.lock().unwrap();
+        let _guard = LANGUAGE_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         assert_eq!(set_language("de"), "de");
         assert_eq!(current_language(), "de");
         assert_eq!(tr("MainWindow", "Fetch"), "Abrufen");
@@ -281,7 +283,9 @@ mod tests {
 
     #[test]
     fn trf_falls_back_to_source_when_placeholder_missing() {
-        let _guard = LANGUAGE_LOCK.lock().unwrap();
+        let _guard = LANGUAGE_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         set_language("en");
         assert_eq!(
             trf(

@@ -110,6 +110,10 @@ mod tests {
 
     #[test]
     fn non_ui_commands_print() {
+        let _guard = crate::i18n::LANGUAGE_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        crate::i18n::set_language("en");
         let mut out = Vec::new();
         assert_eq!(run_non_ui(&Command::Version, &mut out), ExitCode::SUCCESS);
         assert_eq!(String::from_utf8(out).unwrap().trim(), banner());
