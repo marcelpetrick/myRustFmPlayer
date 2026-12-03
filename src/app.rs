@@ -119,11 +119,15 @@ pub fn decode_image(bytes: &[u8]) -> Option<slint::Image> {
     Some(slint::Image::from_rgba8(buffer))
 }
 
+/// Author line of the About dialog (taken from the package metadata).
+const AUTHOR: &str = env!("CARGO_PKG_AUTHORS");
+
 /// About dialog text.
 #[must_use]
 pub fn about_text() -> String {
     [
         format!("{PRODUCT_NAME} {}", display_version()),
+        trf("MainWindow", "Author: {author}", &[("author", AUTHOR)]),
         tr("MainWindow", "License: GNU GPLv3 or later."),
         tr(
             "MainWindow",

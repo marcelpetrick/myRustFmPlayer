@@ -9,3 +9,7 @@ msgstr "关闭"
 msgctxt "MainWindow"
 msgid "Feedback log"
 msgstr "反馈日志"
+
+msgctxt "MainWindow"
+msgid "Author: {author}"
+msgstr "作者：{author}"

@@ -970,3 +970,7 @@ msgstr "Schließen"
 msgctxt "MainWindow"
 msgid "Feedback log"
 msgstr "Rückmeldungsprotokoll"
+
+msgctxt "MainWindow"
+msgid "Author: {author}"
+msgstr "Autor: {author}"

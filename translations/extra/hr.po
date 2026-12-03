@@ -9,3 +9,7 @@ msgstr "Zatvori"
 msgctxt "MainWindow"
 msgid "Feedback log"
 msgstr "Zapisnik povratnih informacija"
+
+msgctxt "MainWindow"
+msgid "Author: {author}"
+msgstr "Autor: {author}"

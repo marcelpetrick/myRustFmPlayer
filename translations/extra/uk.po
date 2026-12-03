@@ -9,3 +9,7 @@ msgstr "Закрити"
 msgctxt "MainWindow"
 msgid "Feedback log"
 msgstr "Журнал відгуків"
+
+msgctxt "MainWindow"
+msgid "Author: {author}"
+msgstr "Автор: {author}"

@@ -6,7 +6,7 @@
 // panel with artist artwork, three progress stages, feedback log and status bar.
 // Static texts use the upstream translation contexts through @tr("Context" => ...).
 
-import { ListView } from "std-widgets.slint";
+import { ListView, ScrollView } from "std-widgets.slint";
 import { Theme, TooltipState, Label, Button, LineEdit, CheckBox, Slider, ProgressBar, GroupBox, ChoiceBox, SpinBox } from "widgets.slint";
 
 export { Theme }
@@ -399,6 +399,8 @@ export component MainWindow inherits Window {
                 return accept;
             }
             if (event.text == Key.F5 && root.fetch-enabled) { root.fetch(); return accept; }
+            if (event.modifiers.control && (event.text == "q" || event.text == "Q")) { root.quit(); return accept; }
+            if (event.modifiers.control && event.text == ",") { root.open-preferences(); return accept; }
             if (event.text == Key.Escape && root.dialog != 0) {
                 if (root.dialog == 1) { root.close-preferences(); }
                 root.dialog = 0;
@@ -714,74 +716,81 @@ export component MainWindow inherits Window {
     if root.dialog == 1: ModalPanel {
         title: @tr("PreferencesDialog" => "Preferences");
         panel-width: 600px;
-        GroupBox {
-            title: @tr("PreferencesDialog" => "Last.fm Authentication");
-            VerticalLayout {
-                spacing: 6px;
-                Text { text: root.auth-status; color: Theme.window-text; wrap: word-wrap; }
-                HorizontalLayout {
-                    spacing: 6px;
-                    alignment: start;
-                    Button { text: @tr("PreferencesDialog" => "Authenticate with Last.fm"); enabled: root.can-authenticate; clicked => { root.authenticate(); } }
-                    if root.can-confirm: Button { text: @tr("PreferencesDialog" => "I've authorized"); clicked => { root.confirm-authorization(); } }
-                    Button { text: @tr("PreferencesDialog" => "Disconnect"); enabled: root.can-disconnect; clicked => { root.disconnect(); } }
-                }
-            }
-        }
-        GroupBox {
-            title: @tr("PreferencesDialog" => "Scrobbling");
-            VerticalLayout {
-                CheckBox {
-                    text: @tr("PreferencesDialog" => "Enable scrobbling");
-                    enabled: root.scrobbling-available;
-                    checked <=> root.scrobbling-enabled;
-                    toggled(value) => { root.scrobbling-toggled(value); }
-                }
-                Text { text: @tr("PreferencesDialog" => "Submits to Last.fm after 33% of each track has been played."); color: Theme.window-text; wrap: word-wrap; }
-            }
-        }
-        GroupBox {
-            title: @tr("PreferencesDialog" => "YouTube Downloads");
-            VerticalLayout {
-                spacing: 6px;
-                HorizontalLayout {
-                    spacing: 6px;
-                    Label { text: @tr("PreferencesDialog" => "Browser cookies:"); }
-                    ChoiceBox {
-                        accessible-name: @tr("PreferencesDialog" => "Browser cookies:");
-                        model: root.browser-choices;
-                        current-index <=> root.browser-index;
-                        selected(index) => { root.browser-selected(index); }
+        // Settings scroll inside 90% of the window; Close stays outside the scroll area.
+        ScrollView {
+            height: min(prefs-content.preferred-height, root.height * 0.9 - 110px);
+            prefs-content := VerticalLayout {
+                spacing: 10px;
+                GroupBox {
+                    title: @tr("PreferencesDialog" => "Last.fm Authentication");
+                    VerticalLayout {
+                        spacing: 6px;
+                        Text { text: root.auth-status; color: Theme.window-text; wrap: word-wrap; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            Button { text: @tr("PreferencesDialog" => "Authenticate with Last.fm"); enabled: root.can-authenticate; clicked => { root.authenticate(); } }
+                            if root.can-confirm: Button { text: @tr("PreferencesDialog" => "I've authorized"); clicked => { root.confirm-authorization(); } }
+                            Button { text: @tr("PreferencesDialog" => "Disconnect"); enabled: root.can-disconnect; clicked => { root.disconnect(); } }
+                        }
                     }
                 }
-                HorizontalLayout {
-                    spacing: 6px;
-                    Label { text: @tr("PreferencesDialog" => "Parallel YouTube checks and downloads:"); }
-                    SpinBox {
-                        accessible-name: @tr("PreferencesDialog" => "Parallel YouTube checks and downloads:");
-                        value <=> root.concurrency;
-                        edited(value) => { root.concurrency-edited(value); }
+                GroupBox {
+                    title: @tr("PreferencesDialog" => "Scrobbling");
+                    VerticalLayout {
+                        CheckBox {
+                            text: @tr("PreferencesDialog" => "Enable scrobbling");
+                            enabled: root.scrobbling-available;
+                            checked <=> root.scrobbling-enabled;
+                            toggled(value) => { root.scrobbling-toggled(value); }
+                        }
+                        Text { text: @tr("PreferencesDialog" => "Submits to Last.fm after 33% of each track has been played."); color: Theme.window-text; wrap: word-wrap; }
                     }
                 }
-                Text {
-                    text: @tr("PreferencesDialog" => "Select the browser whose YouTube login cookies yt-dlp should use. Required for age-restricted videos. You must be signed into YouTube in the selected browser. The parallel-work limit applies to new YouTube checks and downloads.");
-                    color: Theme.window-text;
-                    wrap: word-wrap;
+                GroupBox {
+                    title: @tr("PreferencesDialog" => "YouTube Downloads");
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Label { text: @tr("PreferencesDialog" => "Browser cookies:"); }
+                            ChoiceBox {
+                                accessible-name: @tr("PreferencesDialog" => "Browser cookies:");
+                                model: root.browser-choices;
+                                current-index <=> root.browser-index;
+                                selected(index) => { root.browser-selected(index); }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Label { text: @tr("PreferencesDialog" => "Parallel YouTube checks and downloads:"); }
+                            SpinBox {
+                                accessible-name: @tr("PreferencesDialog" => "Parallel YouTube checks and downloads:");
+                                value <=> root.concurrency;
+                                edited(value) => { root.concurrency-edited(value); }
+                            }
+                        }
+                        Text {
+                            text: @tr("PreferencesDialog" => "Select the browser whose YouTube login cookies yt-dlp should use. Required for age-restricted videos. You must be signed into YouTube in the selected browser. The parallel-work limit applies to new YouTube checks and downloads.");
+                            color: Theme.window-text;
+                            wrap: word-wrap;
+                        }
+                    }
                 }
-            }
-        }
-        GroupBox {
-            title: @tr("PreferencesDialog" => "Privacy");
-            VerticalLayout {
-                CheckBox {
-                    text: @tr("PreferencesDialog" => "Keep saved library and Last.fm session after quitting");
-                    checked <=> root.keep-data;
-                    toggled(value) => { root.keep-data-toggled(value); }
-                }
-                Text {
-                    text: @tr("PreferencesDialog" => "When disabled, closing the app deletes saved track lists, lookup and download caches, and Last.fm authentication. Downloaded audio files remain.");
-                    color: Theme.window-text;
-                    wrap: word-wrap;
+                GroupBox {
+                    title: @tr("PreferencesDialog" => "Privacy");
+                    VerticalLayout {
+                        CheckBox {
+                            text: @tr("PreferencesDialog" => "Keep saved library and Last.fm session after quitting");
+                            checked <=> root.keep-data;
+                            toggled(value) => { root.keep-data-toggled(value); }
+                        }
+                        Text {
+                            text: @tr("PreferencesDialog" => "When disabled, closing the app deletes saved track lists, lookup and download caches, and Last.fm authentication. Downloaded audio files remain.");
+                            color: Theme.window-text;
+                            wrap: word-wrap;
+                        }
+                    }
                 }
             }
         }
@@ -813,7 +822,12 @@ export component MainWindow inherits Window {
             alignment: end;
             spacing: 8px;
             Button { text: @tr("MainWindow" => "Unlove on Last.fm"); clicked => { root.dialog = 0; root.confirm-unlove(); } }
-            cancel-button := Button { text: @tr("MainWindow" => "Cancel"); clicked => { root.dialog = 0; } }
+            cancel-button := Button {
+                text: @tr("MainWindow" => "Cancel");
+                clicked => { root.dialog = 0; }
+                // Cancel is the default action of this destructive confirmation.
+                init => { self.focus(); }
+            }
         }
     }
 
