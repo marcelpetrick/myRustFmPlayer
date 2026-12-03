@@ -40,7 +40,9 @@ Stages (each one is reported in the final summary):
   7. docs           cargo doc with warnings as errors
   8. release        cargo build --release --locked
   9. smoke          the release binary prints its version and passes --self-check
- 10. launch         start the release binary once (skip with --noRun)
+ 10. ui-smoke       the release binary renders its window headless (Xvfb) and
+                    saves a screenshot (target/pipeline/ui-smoke.png)
+ 11. launch         start the release binary once (skip with --noRun)
 
 Options:
   --noRun            do not launch the application at the end (CI uses this)
@@ -111,14 +113,19 @@ run_tests_with_coverage() {
         --summary-only
 }
 
-# Files that only glue the Slint runtime to the process (event loop, real audio
-# device) are exercised by the ui-smoke stage instead of the coverage run.
-COVERAGE_IGNORE_REGEX='(src/main\.rs|src/bin/)'
+# main.rs only starts the event loop and Slint's generated code lives in target/;
+# both are exercised by the ui-smoke and end-to-end stages instead.
+COVERAGE_IGNORE_REGEX='(src/main\.rs|/target/|/out/)'
 
 coverage_details() {
     local total
     total="$(grep -E '^TOTAL' "${LOG_DIR}/tests.log" | awk '{print $10}' | tail -n 1)"
     printf 'line coverage %s (min %s%%)' "${total:-?}" "${COVERAGE_MIN}"
+}
+
+run_ui_smoke() {
+    "${ROOT_DIR}/tools/ui_smoke.sh" "${ROOT_DIR}/target/release/my-rust-fm-player" \
+        "${LOG_DIR}/ui-smoke.png"
 }
 
 run_docs() {
@@ -145,8 +152,10 @@ fi
 run_stage docs "rustdoc clean" run_docs
 if run_stage release "target/release/my-rust-fm-player" cargo build --locked --release; then
     run_stage smoke "--version and --self-check" run_smoke
+    run_stage ui-smoke "screenshot ${LOG_DIR}/ui-smoke.png" run_ui_smoke
 else
     record smoke "SKIP" "release build failed"
+    record ui-smoke "SKIP" "release build failed"
 fi
 
 if [[ "${RUN_APP}" == "true" && "${FAILED}" -eq 0 ]]; then

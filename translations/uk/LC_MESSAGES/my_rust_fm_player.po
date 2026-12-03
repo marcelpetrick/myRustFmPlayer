@@ -958,3 +958,15 @@ msgstr "Знайдено {done}/{total}: {artist} - {title}"
 msgctxt "YouTubeResolver"
 msgid "No YouTube result {done}/{total}: {artist} - {title}"
 msgstr "Немає результату YouTube {done}/{total}: {artist} - {title}"
+
+msgctxt "MainWindow"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "MainWindow"
+msgid "Close"
+msgstr "Закрити"
+
+msgctxt "MainWindow"
+msgid "Feedback log"
+msgstr "Журнал відгуків"

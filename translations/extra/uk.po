@@ -1,0 +1,11 @@
+msgctxt "MainWindow"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "MainWindow"
+msgid "Close"
+msgstr "Закрити"
+
+msgctxt "MainWindow"
+msgid "Feedback log"
+msgstr "Журнал відгуків"

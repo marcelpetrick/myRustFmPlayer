@@ -1,0 +1,826 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Marcel Petrick <mail@marcelpetrick.it>
+//
+// Main window of myRustFmPlayer. Layout and wording follow upstream
+// myLastFmPlayer's MainWindow: source panel, filter row, track table, playback
+// panel with artist artwork, three progress stages, feedback log and status bar.
+// Static texts use the upstream translation contexts through @tr("Context" => ...).
+
+import { ListView } from "std-widgets.slint";
+import { Theme, TooltipState, Label, Button, LineEdit, CheckBox, Slider, ProgressBar, GroupBox, ChoiceBox, SpinBox } from "widgets.slint";
+
+export { Theme }
+
+export struct TrackRow {
+    cache-key: string,
+    artist: string,
+    title: string,
+    loved-at: string,
+    status: string,
+    file: string,
+    tooltip: string,
+    playing: bool,
+    selected: bool,
+    retry-label: string,
+}
+
+export struct FeedbackLine {
+    text: string,
+    error: bool,
+}
+
+export struct StageRow {
+    label: string,
+    value: int,
+}
+
+component HeaderCell {
+    in property <string> text;
+    in property <int> sort-state; // 0 none, 1 ascending, 2 descending
+    callback clicked;
+    min-height: 24px;
+    Rectangle {
+        background: Theme.button;
+        border-width: 1px;
+        border-color: Theme.border;
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            Text {
+                text: root.text;
+                color: Theme.button-text;
+                font-size: Theme.font-size;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: root.sort-state == 1 ? "▲" : root.sort-state == 2 ? "▼" : "";
+                color: Theme.button-text;
+                font-size: 9px;
+                vertical-alignment: center;
+            }
+        }
+    }
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component Cell inherits Text {
+    color: Theme.text;
+    font-size: Theme.font-size;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component TrackTable {
+    in property <[TrackRow]> rows;
+    in property <int> sort-column;
+    in property <bool> sort-ascending;
+    in property <bool> unlove-enabled;
+    in property <string> unlove-tooltip;
+    in property <[string]> headers;
+    callback sort(int);
+    callback select(string);
+    callback activate(string);
+    callback retry(string);
+    callback unlove(string);
+    callback move-selection(int);
+    callback activate-selected();
+    accessible-role: table;
+    accessible-label: @tr("MainWindow" => "Track library");
+    forward-focus: focus;
+    public function scroll-to-selection(index: int) {
+        if (index >= 0) {
+            list.content-y = max(min(0, list.visible-height - list.content-height), min(0, -index * 26px + list.visible-height / 2));
+        }
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.DownArrow) { root.move-selection(1); return accept; }
+            if (event.text == Key.UpArrow) { root.move-selection(-1); return accept; }
+            if (event.text == Key.PageDown) { root.move-selection(10); return accept; }
+            if (event.text == Key.PageUp) { root.move-selection(-10); return accept; }
+            if (event.text == "\n") { root.activate-selected(); return accept; }
+            return reject;
+        }
+        Rectangle {
+            background: Theme.base;
+            border-width: focus.has-focus ? 2px : 1px;
+            border-color: focus.has-focus ? Theme.highlight : Theme.border;
+            clip: true;
+            VerticalLayout {
+                padding: 1px;
+                HorizontalLayout {
+                    padding-right: 12px;
+                    for header[index] in root.headers: HeaderCell {
+                        horizontal-stretch: index < 2 ? 1 : 0;
+                        min-width: index < 2 ? 80px : 120px;
+                        max-width: index < 2 ? 100000px : 120px;
+                        text: header;
+                        sort-state: root.sort-column == index ? (root.sort-ascending ? 1 : 2) : 0;
+                        clicked => { root.sort(index); }
+                    }
+                }
+                list := ListView {
+                    for row[index] in root.rows: Rectangle {
+                        height: 26px;
+                        background: row.selected ? Theme.highlight : Math.mod(index, 2) == 1 ? Theme.alternate-base : Theme.base;
+                        accessible-role: list-item;
+                        accessible-label: row.artist + " — " + row.title + ", " + row.status;
+                        accessible-item-selected: row.selected;
+                        HorizontalLayout {
+                            padding-left: 6px;
+                            spacing: 0px;
+                            for cell[column] in [row.artist, row.title, row.loved-at, row.status, row.file]: Cell {
+                                horizontal-stretch: column < 2 ? 1 : 0;
+                                min-width: column < 2 ? 80px : 120px;
+                                max-width: column < 2 ? 100000px : 120px;
+                                text: cell;
+                                font-weight: row.playing ? 700 : 400;
+                                color: row.selected ? Theme.highlighted-text : Theme.text;
+                            }
+                        }
+                        row-touch := TouchArea {
+                            pointer-event(event) => {
+                                if (event.kind == PointerEventKind.down) {
+                                    focus.focus();
+                                    root.select(row.cache-key);
+                                }
+                            }
+                            double-clicked => { root.activate(row.cache-key); }
+                            changed has-hover => {
+                                if (self.has-hover && row.tooltip != "") {
+                                    TooltipState.text = row.tooltip;
+                                    TooltipState.x = self.absolute-position.x + self.mouse-x + 12px;
+                                    TooltipState.y = self.absolute-position.y + self.height;
+                                } else if (TooltipState.text == row.tooltip) {
+                                    TooltipState.text = "";
+                                }
+                            }
+                        }
+                        ContextMenuArea {
+                            Menu {
+                                MenuItem {
+                                    title: row.retry-label != "" ? row.retry-label : @tr("MainWindow" => "Retry");
+                                    enabled: row.retry-label != "";
+                                    activated => { root.retry(row.cache-key); }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("MainWindow" => "Unlove on Last.fm…");
+                                    enabled: root.unlove-enabled;
+                                    activated => { root.unlove(row.cache-key); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component ModalPanel {
+    in property <string> title;
+    in property <length> panel-width: 520px;
+    callback close();
+    Rectangle {
+        background: #00000060;
+        TouchArea { }
+        panel := Rectangle {
+            width: min(root.panel-width, root.width * 0.9);
+            height: min(layout.preferred-height, root.height * 0.9);
+            background: Theme.window;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #00000050;
+            layout := VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                Text {
+                    text: root.title;
+                    color: Theme.window-text;
+                    font-size: Theme.font-size * 1.25;
+                    font-weight: 700;
+                }
+                @children
+            }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: root.window-title;
+    preferred-width: 1100px;
+    preferred-height: 820px;
+    min-width: 640px;
+    min-height: 560px;
+    background: Theme.window;
+    default-font-size: Theme.font-size;
+
+    in property <string> window-title: "myRustFmPlayer";
+    in-out property <string> username;
+    in property <bool> fetch-enabled: true;
+    in property <bool> fetch-pause-enabled;
+    in property <bool> fetch-stop-enabled;
+    in property <bool> fetch-paused;
+    in property <bool> youtube-enabled;
+    in property <string> youtube-text: @tr("MainWindow" => "Stop YouTube");
+    in property <string> track-count-text;
+    in property <string> dependency-text;
+    in property <bool> dependency-ok: true;
+    in-out property <string> filter-text;
+    in property <bool> retry-enabled;
+    in property <string> retry-text: @tr("MainWindow" => "Retry");
+    in property <string> retry-tooltip: @tr("MainWindow" => "Select a failed track to retry");
+    in property <[TrackRow]> rows;
+    in property <int> selected-index: -1;
+    in property <[string]> headers;
+    in property <int> sort-column;
+    in property <bool> sort-ascending;
+    in property <bool> unlove-enabled;
+    in property <string> unlove-tooltip;
+    in property <string> now-playing;
+    in property <bool> play-enabled: true;
+    in property <bool> playback-active;
+    in property <bool> playback-paused;
+    in property <float> position-ms;
+    in property <float> duration-ms;
+    in property <string> position-text: "0:00";
+    in property <string> duration-text: "0:00";
+    in-out property <float> volume: 100;
+    in-out property <bool> muted;
+    in-out property <bool> randomize;
+    in property <image> artist-image;
+    in property <bool> has-artist-image;
+    in property <string> artist-title: @tr("MainWindow" => "Artist");
+    in property <[StageRow]> stages;
+    in property <[FeedbackLine]> feedback;
+    in property <string> status-text;
+    in property <string> error-indicator;
+    in property <string> error-tooltip;
+    in property <int> theme-index;
+    in property <int> language-index;
+    // 0 none, 1 preferences, 2 about, 3 licenses, 4 unlove confirmation
+    in-out property <int> dialog;
+    in property <string> about-text;
+    in property <string> licenses-text;
+    in property <string> unlove-text;
+    in property <string> unlove-details;
+    in property <string> auth-status;
+    in property <bool> can-authenticate;
+    in property <bool> can-confirm;
+    in property <bool> can-disconnect;
+    in property <bool> scrobbling-available;
+    in-out property <bool> scrobbling-enabled;
+    in property <[string]> browser-choices;
+    in-out property <int> browser-index;
+    in-out property <int> concurrency: 5;
+    in-out property <bool> keep-data: true;
+
+    callback username-edited(string);
+    callback username-committed();
+    callback fetch();
+    callback toggle-fetch-pause();
+    callback stop-fetch();
+    callback youtube-button();
+    callback filter-changed(string);
+    callback retry-selected();
+    callback select(string);
+    callback move-selection(int);
+    callback activate(string);
+    callback sort(int);
+    callback retry(string);
+    callback request-unlove(string);
+    callback confirm-unlove();
+    callback play();
+    callback pause();
+    callback stop();
+    callback next();
+    callback seek(float);
+    callback volume-changed(float);
+    callback mute-toggled(bool);
+    callback randomize-toggled(bool);
+    callback open-artist-page();
+    callback clear-log();
+    callback theme-selected(int);
+    callback language-selected(int);
+    callback open-preferences();
+    callback close-preferences();
+    callback open-data-folder();
+    callback show-about();
+    callback show-licenses();
+    callback quit();
+    callback authenticate();
+    callback confirm-authorization();
+    callback disconnect();
+    callback scrobbling-toggled(bool);
+    callback browser-selected(int);
+    callback concurrency-edited(int);
+    callback keep-data-toggled(bool);
+
+    public function focus-filter() {
+        filter-input.focus-and-select();
+    }
+
+    public function scroll-table-to(index: int) {
+        table.scroll-to-selection(index);
+    }
+
+    MenuBar {
+        Menu {
+            title: @tr("MainWindow" => "Main");
+            MenuItem {
+                title: @tr("MainWindow" => "Fetch loved tracks");
+                enabled: root.fetch-enabled;
+                shortcut: @keys(F5);
+                activated => { root.fetch(); }
+            }
+            MenuItem {
+                title: @tr("MainWindow" => "Preferences");
+                shortcut: @keys(Control + ",");
+                activated => { root.open-preferences(); }
+            }
+            MenuItem {
+                title: @tr("MainWindow" => "Open data folder in file manager");
+                activated => { root.open-data-folder(); }
+            }
+            Menu {
+                title: @tr("MainWindow" => "Theme");
+                MenuItem { title: @tr("MainWindow" => "Light"); checkable: true; checked: root.theme-index == 0; activated => { root.theme-selected(0); } }
+                MenuItem { title: @tr("MainWindow" => "Dark"); checkable: true; checked: root.theme-index == 1; activated => { root.theme-selected(1); } }
+                MenuItem { title: @tr("MainWindow" => "Lilac"); checkable: true; checked: root.theme-index == 2; activated => { root.theme-selected(2); } }
+                MenuItem { title: @tr("MainWindow" => "Mint"); checkable: true; checked: root.theme-index == 3; activated => { root.theme-selected(3); } }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("MainWindow" => "Quit");
+                shortcut: @keys(Control + Q);
+                activated => { root.quit(); }
+            }
+        }
+        Menu {
+            title: @tr("MainWindow" => "Language");
+            MenuItem { title: "English"; checkable: true; checked: root.language-index == 0; activated => { root.language-selected(0); } }
+            MenuItem { title: "Hrvatski"; checkable: true; checked: root.language-index == 1; activated => { root.language-selected(1); } }
+            MenuItem { title: "Deutsch"; checkable: true; checked: root.language-index == 2; activated => { root.language-selected(2); } }
+            MenuItem { title: "中文"; checkable: true; checked: root.language-index == 3; activated => { root.language-selected(3); } }
+            MenuItem { title: "Українська"; checkable: true; checked: root.language-index == 4; activated => { root.language-selected(4); } }
+        }
+        Menu {
+            title: @tr("MainWindow" => "Help");
+            MenuItem { title: @tr("MainWindow" => "About myLastFmPlayer"); activated => { root.show-about(); } }
+            MenuItem { title: @tr("MainWindow" => "Open Source Licenses"); activated => { root.show-licenses(); } }
+        }
+    }
+
+    shortcuts := FocusScope {
+        key-pressed(event) => {
+            if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
+                root.focus-filter();
+                return accept;
+            }
+            if (event.text == " " && root.dialog == 0) {
+                if (root.playback-active && !root.playback-paused) { root.pause(); } else { root.play(); }
+                return accept;
+            }
+            if (event.text == Key.F5 && root.fetch-enabled) { root.fetch(); return accept; }
+            if (event.text == Key.Escape && root.dialog != 0) {
+                if (root.dialog == 1) { root.close-preferences(); }
+                root.dialog = 0;
+                return accept;
+            }
+            return reject;
+        }
+
+        VerticalLayout {
+            padding: 12px;
+            spacing: 8px;
+
+            // Source panel
+            Rectangle {
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: Theme.radius;
+                VerticalLayout {
+                    padding: 8px;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Label { text: @tr("MainWindow" => "Last.fm username"); }
+                        username-input := LineEdit {
+                            text <=> root.username;
+                            placeholder: @tr("MainWindow" => "Enter username");
+                            accessible-name: @tr("MainWindow" => "Last.fm username");
+                            edited(text) => { root.username-edited(text); }
+                            accepted => { root.username-committed(); root.fetch(); }
+                            focus-lost => { root.username-committed(); }
+                        }
+                        Button {
+                            text: @tr("MainWindow" => "Fetch");
+                            tooltip: @tr("MainWindow" => "Fetch loved tracks, then automatically check and download them from YouTube");
+                            enabled: root.fetch-enabled;
+                            clicked => { root.fetch(); }
+                        }
+                        Button {
+                            text: root.fetch-paused ? @tr("MainWindow" => "Resume") : @tr("MainWindow" => "Pause");
+                            tooltip: root.fetch-paused ? @tr("MainWindow" => "Resume the paused Last.fm fetch") : @tr("MainWindow" => "Pause the active Last.fm fetch");
+                            enabled: root.fetch-pause-enabled;
+                            clicked => { root.toggle-fetch-pause(); }
+                        }
+                        Button {
+                            text: @tr("MainWindow" => "Stop");
+                            tooltip: @tr("MainWindow" => "Stop the active Last.fm fetch");
+                            enabled: root.fetch-stop-enabled;
+                            clicked => { root.stop-fetch(); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Label { text: root.track-count-text; }
+                        Rectangle { horizontal-stretch: 1; }
+                        Label { text: root.dependency-text; horizontal-alignment: right; }
+                        Button {
+                            text: root.youtube-text;
+                            tooltip: @tr("MainWindow" => "Stop or resume YouTube checks and downloads");
+                            enabled: root.youtube-enabled;
+                            clicked => { root.youtube-button(); }
+                        }
+                    }
+                }
+            }
+
+            // Filter row
+            HorizontalLayout {
+                spacing: 6px;
+                Label { text: @tr("MainWindow" => "Filter"); }
+                filter-input := LineEdit {
+                    text <=> root.filter-text;
+                    placeholder: @tr("MainWindow" => "Artist, title, status, or error");
+                    accessible-name: @tr("MainWindow" => "Filter tracks");
+                    edited(text) => { root.filter-changed(text); }
+                }
+                Button {
+                    text: @tr("MainWindow" => "Reset");
+                    clicked => { root.filter-text = ""; root.filter-changed(""); }
+                }
+                Button {
+                    text: root.retry-text;
+                    tooltip: root.retry-tooltip;
+                    enabled: root.retry-enabled;
+                    clicked => { root.retry-selected(); }
+                }
+            }
+
+            if root.rows.length == 0: Text {
+                text: @tr("MainWindow" => "Enter your Last.fm username and press Fetch to load your loved tracks.");
+                color: Theme.window-text;
+                horizontal-alignment: center;
+            }
+
+            table := TrackTable {
+                vertical-stretch: 1;
+                min-height: 140px;
+                rows: root.rows;
+                headers: root.headers;
+                sort-column: root.sort-column;
+                sort-ascending: root.sort-ascending;
+                unlove-enabled: root.unlove-enabled;
+                unlove-tooltip: root.unlove-tooltip;
+                sort(column) => { root.sort(column); }
+                select(key) => { root.select(key); }
+                activate(key) => { root.activate(key); }
+                retry(key) => { root.retry(key); }
+                unlove(key) => { root.request-unlove(key); }
+                move-selection(delta) => { root.move-selection(delta); }
+                activate-selected => { root.play(); }
+            }
+
+            // Playback panel and artwork
+            HorizontalLayout {
+                spacing: 8px;
+                GroupBox {
+                    title: @tr("MainWindow" => "Playback");
+                    horizontal-stretch: 1;
+                    VerticalLayout {
+                        spacing: 6px;
+                        now-playing-text := Text {
+                            text: root.now-playing;
+                            color: Theme.window-text;
+                            horizontal-alignment: center;
+                            overflow: elide;
+                            accessible-role: text;
+                            accessible-label: @tr("MainWindow" => "Now playing");
+                            TouchArea {
+                                changed has-hover => {
+                                    if (self.has-hover && root.playback-active) {
+                                        TooltipState.text = root.now-playing;
+                                        TooltipState.x = self.absolute-position.x;
+                                        TooltipState.y = self.absolute-position.y + 20px;
+                                    } else if (TooltipState.text == root.now-playing) {
+                                        TooltipState.text = "";
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Button { text: @tr("MainWindow" => "Play"); horizontal-stretch: 1; enabled: root.play-enabled; clicked => { root.play(); } }
+                            Button {
+                                text: root.playback-paused ? @tr("MainWindow" => "Resume") : @tr("MainWindow" => "Pause");
+                                tooltip: root.playback-paused ? @tr("MainWindow" => "Resume playback") : @tr("MainWindow" => "Pause playback");
+                                horizontal-stretch: 1;
+                                enabled: root.playback-active;
+                                clicked => { root.pause(); }
+                            }
+                            Button { text: @tr("MainWindow" => "Stop"); horizontal-stretch: 1; enabled: root.playback-active; clicked => { root.stop(); } }
+                            Button { text: @tr("MainWindow" => "Next"); horizontal-stretch: 1; enabled: root.playback-active; clicked => { root.next(); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            timeline := Slider {
+                                accessible-name: @tr("MainWindow" => "Playback position");
+                                minimum: 0;
+                                maximum: max(1, root.duration-ms);
+                                step: 5000;
+                                page-step: 30000;
+                                enabled: root.duration-ms > 0;
+                                released(value) => { root.seek(value); }
+                            }
+                            Label { text: root.position-text + "  /  " + root.duration-text; }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Label { text: @tr("MainWindow" => "Volume"); }
+                            Slider {
+                                accessible-name: @tr("MainWindow" => "Volume");
+                                minimum: 0;
+                                maximum: 100;
+                                value <=> root.volume;
+                                changed(value) => { root.volume-changed(value); }
+                            }
+                            CheckBox {
+                                text: @tr("MainWindow" => "Mute");
+                                checked <=> root.muted;
+                                toggled(value) => { root.mute-toggled(value); }
+                            }
+                        }
+                        CheckBox {
+                            text: @tr("MainWindow" => "Randomize");
+                            checked <=> root.randomize;
+                            toggled(value) => { root.randomize-toggled(value); }
+                        }
+                    }
+                }
+                if root.has-artist-image: GroupBox {
+                    title: root.artist-title;
+                    width: 190px;
+                    artwork := Image {
+                        source: root.artist-image;
+                        height: 150px;
+                        image-fit: contain;
+                        accessible-role: button;
+                        accessible-label: @tr("MainWindow" => "Artist image");
+                        accessible-action-default => { root.open-artist-page(); }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { artwork-focus.focus(); root.open-artist-page(); }
+                            changed has-hover => {
+                                if (self.has-hover) {
+                                    TooltipState.text = @tr("MainWindow" => "Open artist page on Last.fm");
+                                    TooltipState.x = self.absolute-position.x;
+                                    TooltipState.y = self.absolute-position.y + self.height;
+                                } else {
+                                    TooltipState.text = "";
+                                }
+                            }
+                        }
+                        artwork-focus := FocusScope {
+                            key-pressed(event) => {
+                                if (event.text == "\n" || event.text == " ") {
+                                    root.open-artist-page();
+                                    return accept;
+                                }
+                                return reject;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Progress stages and log
+            HorizontalLayout {
+                spacing: 8px;
+                GridLayout {
+                    spacing: 6px;
+                    horizontal-stretch: 1;
+                    Row {
+                        Label { text: @tr("MainWindow" => "Last.fm discovery"); }
+                        ProgressBar { accessible-name: @tr("MainWindow" => "Last.fm discovery"); value: root.stages[0].value; label: root.stages[0].label; }
+                    }
+                    Row {
+                        Label { text: @tr("MainWindow" => "YouTube checks"); }
+                        ProgressBar { accessible-name: @tr("MainWindow" => "YouTube checks"); value: root.stages[1].value; label: root.stages[1].label; }
+                    }
+                    Row {
+                        Label { text: @tr("MainWindow" => "Downloads"); }
+                        ProgressBar { accessible-name: @tr("MainWindow" => "Downloads"); value: root.stages[2].value; label: root.stages[2].label; }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: @tr("MainWindow" => "Clear log");
+                        tooltip: @tr("MainWindow" => "Clear status updates and errors");
+                        clicked => { root.clear-log(); }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 110px;
+                background: Theme.base;
+                border-width: 1px;
+                border-color: Theme.border;
+                accessible-role: list;
+                accessible-label: @tr("MainWindow" => "Feedback log");
+                log := ListView {
+                    for line in root.feedback: Text {
+                        x: 4px;
+                        text: line.text;
+                        color: line.error ? Theme.error : Theme.text;
+                        font-size: Theme.font-size;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            // Status bar
+            HorizontalLayout {
+                spacing: 12px;
+                Text {
+                    text: root.status-text;
+                    color: Theme.window-text;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                if root.error-indicator != "": Text {
+                    text: root.error-indicator;
+                    color: Theme.error;
+                    overflow: elide;
+                    max-width: 420px;
+                    TouchArea {
+                        changed has-hover => {
+                            if (self.has-hover) {
+                                TooltipState.text = root.error-tooltip;
+                                TooltipState.x = self.absolute-position.x;
+                                TooltipState.y = self.absolute-position.y - 30px;
+                            } else {
+                                TooltipState.text = "";
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    changed position-ms => {
+        if (!timeline.dragging) {
+            timeline.value = root.position-ms;
+        }
+    }
+
+    changed feedback => {
+        log.content-y = min(0, log.visible-height - log.content-height);
+    }
+
+    // ---------------------------------------------------------------- dialogs
+
+    if root.dialog == 1: ModalPanel {
+        title: @tr("PreferencesDialog" => "Preferences");
+        panel-width: 600px;
+        GroupBox {
+            title: @tr("PreferencesDialog" => "Last.fm Authentication");
+            VerticalLayout {
+                spacing: 6px;
+                Text { text: root.auth-status; color: Theme.window-text; wrap: word-wrap; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Button { text: @tr("PreferencesDialog" => "Authenticate with Last.fm"); enabled: root.can-authenticate; clicked => { root.authenticate(); } }
+                    if root.can-confirm: Button { text: @tr("PreferencesDialog" => "I've authorized"); clicked => { root.confirm-authorization(); } }
+                    Button { text: @tr("PreferencesDialog" => "Disconnect"); enabled: root.can-disconnect; clicked => { root.disconnect(); } }
+                }
+            }
+        }
+        GroupBox {
+            title: @tr("PreferencesDialog" => "Scrobbling");
+            VerticalLayout {
+                CheckBox {
+                    text: @tr("PreferencesDialog" => "Enable scrobbling");
+                    enabled: root.scrobbling-available;
+                    checked <=> root.scrobbling-enabled;
+                    toggled(value) => { root.scrobbling-toggled(value); }
+                }
+                Text { text: @tr("PreferencesDialog" => "Submits to Last.fm after 33% of each track has been played."); color: Theme.window-text; wrap: word-wrap; }
+            }
+        }
+        GroupBox {
+            title: @tr("PreferencesDialog" => "YouTube Downloads");
+            VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Label { text: @tr("PreferencesDialog" => "Browser cookies:"); }
+                    ChoiceBox {
+                        accessible-name: @tr("PreferencesDialog" => "Browser cookies:");
+                        model: root.browser-choices;
+                        current-index <=> root.browser-index;
+                        selected(index) => { root.browser-selected(index); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Label { text: @tr("PreferencesDialog" => "Parallel YouTube checks and downloads:"); }
+                    SpinBox {
+                        accessible-name: @tr("PreferencesDialog" => "Parallel YouTube checks and downloads:");
+                        value <=> root.concurrency;
+                        edited(value) => { root.concurrency-edited(value); }
+                    }
+                }
+                Text {
+                    text: @tr("PreferencesDialog" => "Select the browser whose YouTube login cookies yt-dlp should use. Required for age-restricted videos. You must be signed into YouTube in the selected browser. The parallel-work limit applies to new YouTube checks and downloads.");
+                    color: Theme.window-text;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        GroupBox {
+            title: @tr("PreferencesDialog" => "Privacy");
+            VerticalLayout {
+                CheckBox {
+                    text: @tr("PreferencesDialog" => "Keep saved library and Last.fm session after quitting");
+                    checked <=> root.keep-data;
+                    toggled(value) => { root.keep-data-toggled(value); }
+                }
+                Text {
+                    text: @tr("PreferencesDialog" => "When disabled, closing the app deletes saved track lists, lookup and download caches, and Last.fm authentication. Downloaded audio files remain.");
+                    color: Theme.window-text;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            Button { text: @tr("MainWindow" => "Close"); clicked => { root.close-preferences(); root.dialog = 0; } }
+        }
+    }
+
+    if root.dialog == 2 || root.dialog == 3: ModalPanel {
+        title: root.dialog == 2 ? @tr("MainWindow" => "About myLastFmPlayer") : @tr("MainWindow" => "Open Source Licenses");
+        panel-width: 680px;
+        Text {
+            text: root.dialog == 2 ? root.about-text : root.licenses-text;
+            color: Theme.window-text;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: end;
+            Button { text: @tr("MainWindow" => "Close"); clicked => { root.dialog = 0; } }
+        }
+    }
+
+    if root.dialog == 4: ModalPanel {
+        title: @tr("MainWindow" => "Unlove on Last.fm?");
+        Text { text: root.unlove-text; color: Theme.window-text; wrap: word-wrap; }
+        Text { text: root.unlove-details; color: Theme.window-text; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button { text: @tr("MainWindow" => "Unlove on Last.fm"); clicked => { root.dialog = 0; root.confirm-unlove(); } }
+            cancel-button := Button { text: @tr("MainWindow" => "Cancel"); clicked => { root.dialog = 0; } }
+        }
+    }
+
+    if TooltipState.text != "": Rectangle {
+        x: min(TooltipState.x, root.width - self.width - 4px);
+        y: min(TooltipState.y, root.height - self.height - 4px);
+        width: min(tip.preferred-width + 12px, 480px);
+        height: tip.preferred-height + 8px;
+        background: Theme.tooltip-base;
+        border-width: 1px;
+        border-color: Theme.border;
+        tip := Text {
+            x: 6px;
+            width: parent.width - 12px;
+            text: TooltipState.text;
+            color: Theme.tooltip-text;
+            wrap: word-wrap;
+        }
+    }
+}

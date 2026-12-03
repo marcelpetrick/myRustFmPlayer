@@ -958,3 +958,15 @@ msgstr "已解析 {done}/{total}：{artist} - {title}"
 msgctxt "YouTubeResolver"
 msgid "No YouTube result {done}/{total}: {artist} - {title}"
 msgstr "未找到 YouTube 结果 {done}/{total}：{artist} - {title}"
+
+msgctxt "MainWindow"
+msgid "Cancel"
+msgstr "取消"
+
+msgctxt "MainWindow"
+msgid "Close"
+msgstr "关闭"
+
+msgctxt "MainWindow"
+msgid "Feedback log"
+msgstr "反馈日志"

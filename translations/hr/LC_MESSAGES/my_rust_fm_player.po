@@ -958,3 +958,15 @@ msgstr "Pronađeno {done}/{total}: {artist} - {title}"
 msgctxt "YouTubeResolver"
 msgid "No YouTube result {done}/{total}: {artist} - {title}"
 msgstr "Nema YouTube rezultata {done}/{total}: {artist} - {title}"
+
+msgctxt "MainWindow"
+msgid "Cancel"
+msgstr "Odustani"
+
+msgctxt "MainWindow"
+msgid "Close"
+msgstr "Zatvori"
+
+msgctxt "MainWindow"
+msgid "Feedback log"
+msgstr "Zapisnik povratnih informacija"

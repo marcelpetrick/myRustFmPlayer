@@ -1,0 +1,11 @@
+msgctxt "MainWindow"
+msgid "Cancel"
+msgstr "Odustani"
+
+msgctxt "MainWindow"
+msgid "Close"
+msgstr "Zatvori"
+
+msgctxt "MainWindow"
+msgid "Feedback log"
+msgstr "Zapisnik povratnih informacija"

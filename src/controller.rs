@@ -219,6 +219,7 @@ pub struct AppController {
     pending_play: Option<String>,
     pending_retry: Option<String>,
     unlove_in_flight: Option<String>,
+    pending_unlove: Option<String>,
     scrobble_submitted: bool,
     scrobble_seek_start_ms: u64,
     playback_start_time: Option<i64>,
@@ -267,6 +268,7 @@ impl AppController {
             pending_play: None,
             pending_retry: None,
             unlove_in_flight: None,
+            pending_unlove: None,
             scrobble_submitted: false,
             scrobble_seek_start_ms: 0,
             playback_start_time: None,
@@ -1210,6 +1212,17 @@ impl AppController {
                 .any(|worker| worker.username == username)
     }
 
+    /// Remember the row whose unlove waits for confirmation.
+    pub fn set_pending_unlove_key(&mut self, cache_key: Option<String>) {
+        self.pending_unlove = cache_key;
+    }
+
+    /// The row whose unlove waits for confirmation.
+    #[must_use]
+    pub fn pending_unlove_key(&self) -> Option<String> {
+        self.pending_unlove.clone()
+    }
+
     /// Unlove a confirmed track on Last.fm, then drop it from the library.
     pub fn unlove_track(&mut self, cache_key: &str) {
         let availability = self.unlove_availability();
@@ -1289,6 +1302,28 @@ impl AppController {
                 ));
             }
         }
+    }
+
+    // -------------------------------------------------------------- appearance
+
+    /// The preferences store.
+    #[must_use]
+    pub fn settings(&self) -> &Arc<AppSettings> {
+        &self.services.settings
+    }
+
+    /// Apply and persist a language; dependency status is re-translated.
+    pub fn set_language(&mut self, code: &str) {
+        let code = crate::i18n::set_language(code);
+        self.services.settings.set_language_code(code);
+        self.check_dependencies();
+        self.refresh_auth_view();
+    }
+
+    /// Persist a theme.
+    pub fn set_theme(&mut self, mode: crate::themes::ThemeMode) {
+        self.services.settings.set_theme_mode(mode);
+        self.ui.revision += 1;
     }
 
     // ------------------------------------------------------------------ table

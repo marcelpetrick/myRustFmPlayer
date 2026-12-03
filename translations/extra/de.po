@@ -1,0 +1,11 @@
+msgctxt "MainWindow"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgctxt "MainWindow"
+msgid "Close"
+msgstr "Schließen"
+
+msgctxt "MainWindow"
+msgid "Feedback log"
+msgstr "Rückmeldungsprotokoll"
