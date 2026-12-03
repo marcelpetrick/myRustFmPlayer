@@ -9,6 +9,7 @@
 
 pub mod app_credentials;
 pub mod cli;
+pub mod controller;
 pub mod dependencies;
 pub mod download;
 pub mod http;
@@ -22,6 +23,7 @@ pub mod scrobbling;
 pub mod settings;
 pub mod storage;
 pub mod themes;
+pub mod ui_state;
 pub mod version;
 pub mod work;
 pub mod youtube;

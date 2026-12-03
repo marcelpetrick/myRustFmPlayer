@@ -14,7 +14,7 @@
 
 ## Product Status
 
-Current version: `0.0.8` — scaffold; the rewrite is in progress.
+Current version: `0.1.0` — scaffold; the rewrite is in progress.
 
 ## Quality Gate
 
