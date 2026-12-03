@@ -1,0 +1,58 @@
+[
+  {
+    "artist": "Ärzte",
+    "title": "Schrei nach Liebe",
+    "lastfm_url": "https://www.last.fm/music/x",
+    "loved_at": "20240101-120000",
+    "youtube_url": null,
+    "local_path": null,
+    "status": "Fetched",
+    "lookup_attempts": 0,
+    "download_attempts": 0,
+    "error": null,
+    "file_type": null,
+    "bitrate_kbps": null
+  },
+  {
+    "artist": "AC/DC",
+    "title": "Back In Black",
+    "lastfm_url": null,
+    "loved_at": null,
+    "youtube_url": "https://www.youtube.com/watch?v=abc",
+    "local_path": null,
+    "status": "Queued",
+    "lookup_attempts": 1,
+    "download_attempts": 0,
+    "error": null,
+    "file_type": null,
+    "bitrate_kbps": null
+  },
+  {
+    "artist": "Nobody",
+    "title": "Nothing",
+    "lastfm_url": null,
+    "loved_at": null,
+    "youtube_url": null,
+    "local_path": null,
+    "status": "Not found",
+    "lookup_attempts": 3,
+    "download_attempts": 0,
+    "error": "no result",
+    "file_type": null,
+    "bitrate_kbps": null
+  },
+  {
+    "artist": "中文",
+    "title": "歌 \"quoted\"\ttab",
+    "lastfm_url": null,
+    "loved_at": null,
+    "youtube_url": "https://www.youtube.com/watch?v=def",
+    "local_path": null,
+    "status": "Failed",
+    "lookup_attempts": 0,
+    "download_attempts": 3,
+    "error": "HTTP 403\nretry",
+    "file_type": null,
+    "bitrate_kbps": null
+  }
+]

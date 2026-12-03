@@ -8,4 +8,5 @@
 //! `yt-dlp`, downloaded locally and played back from one Slint interface.
 
 pub mod model;
+pub mod storage;
 pub mod version;

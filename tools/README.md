@@ -9,4 +9,5 @@ script prints its usage in its header comment and exits non-zero on failure.
 | [`check_license_headers.sh`](check_license_headers.sh) | Fails when a source file lacks the `GPL-3.0-or-later` SPDX header. |
 | [`check_version.sh`](check_version.sh) | Verifies that `Cargo.toml`, `Cargo.lock` and the README agree on the version. |
 | [`bump_version.sh`](bump_version.sh) | `patch`/`minor`/`major`: raises the version in all those places at once. |
+| [`generate_compat_fixtures.py`](generate_compat_fixtures.py) | Regenerates `tests/fixtures/upstream/` with the upstream Python storage layer (needs an upstream checkout). |
 | [`install_system_deps.sh`](install_system_deps.sh) | Installs native build/runtime dependencies on Debian/Ubuntu or Arch/Manjaro. |
