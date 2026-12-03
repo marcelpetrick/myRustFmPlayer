@@ -14,6 +14,7 @@ pub mod download;
 pub mod http;
 pub mod i18n;
 pub mod lastfm;
+pub mod library;
 pub mod model;
 pub mod playback;
 pub mod random;

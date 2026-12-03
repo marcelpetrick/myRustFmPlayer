@@ -485,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "my_rust_fm_player"
-version = "0.0.7"
+version = "0.0.8"
 dependencies = [
  "libc",
  "log",
