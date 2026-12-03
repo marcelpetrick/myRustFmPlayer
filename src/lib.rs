@@ -7,4 +7,5 @@
 //! tracks are discovered through the Last.fm Web API, resolved on YouTube through
 //! `yt-dlp`, downloaded locally and played back from one Slint interface.
 
+pub mod model;
 pub mod version;
