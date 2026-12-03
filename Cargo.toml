@@ -1,6 +1,6 @@
 [package]
 name = "my_rust_fm_player"
-version = "0.0.6"
+version = "0.0.7"
 edition = "2024"
 rust-version = "1.100"
 description = "Rust drop-in replacement for myLastFmPlayer: Last.fm loved tracks, YouTube lookup, local downloads and playback."
@@ -21,7 +21,9 @@ path = "src/main.rs"
 [dependencies]
 libc = "=0.2.191"
 log = "=0.4.35"
+md-5 = "=0.11.0"
 regex = "=1.13.2"
+rodio = { version = "=0.23.0", default-features = false, features = ["playback"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["preserve_order"] }
 tempfile = "=3.27.0"

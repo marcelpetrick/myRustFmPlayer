@@ -1,0 +1,771 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Marcel Petrick <mail@marcelpetrick.it>
+
+//! Local playback: a backend-agnostic [`PlaybackService`] and the real
+//! [`FfmpegAudioBackend`].
+//!
+//! Upstream plays through Qt Multimedia, which decodes every container yt-dlp
+//! delivers (WebM/Opus, M4A/AAC, MP3, ...). The rewrite gets the same format
+//! coverage by letting the already required `ffmpeg` decode to PCM, which `rodio`
+//! sends to the default audio device. Seeking restarts the decoder at the new
+//! position.
+
+use crate::model::{Track, TrackStatus};
+use crate::settings::clamp_volume;
+use std::io::{BufReader, Read};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::Duration;
+
+/// Output sample rate of the decoder.
+pub const SAMPLE_RATE: u32 = 44_100;
+/// Output channels of the decoder.
+pub const CHANNELS: u16 = 2;
+
+/// Local playback cannot start or change state.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{0}")]
+pub struct PlaybackError(pub String);
+
+/// Something the backend observed since the last poll.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlaybackEvent {
+    /// The current track ended normally.
+    Finished,
+}
+
+/// Audio output used by [`PlaybackService`].
+pub trait PlaybackBackend: Send {
+    /// Start playing `path` from the beginning.
+    ///
+    /// # Errors
+    /// Decoder or device errors.
+    fn play(&mut self, path: &Path) -> Result<(), PlaybackError>;
+    /// Pause output.
+    fn pause(&mut self);
+    /// Resume output.
+    fn resume(&mut self);
+    /// Stop and release the current track.
+    fn stop(&mut self);
+    /// Jump to `position_ms`.
+    ///
+    /// # Errors
+    /// Decoder errors.
+    fn seek(&mut self, position_ms: u64) -> Result<(), PlaybackError>;
+    /// Current position.
+    fn position_ms(&self) -> u64;
+    /// Duration of the current track (0 when unknown).
+    fn duration_ms(&self) -> u64;
+    /// Volume in percent (perceptual scale).
+    fn set_volume(&mut self, volume_percent: u8);
+    /// Mute or unmute.
+    fn set_muted(&mut self, muted: bool);
+    /// Collect events since the last call.
+    fn poll_events(&mut self) -> Vec<PlaybackEvent>;
+}
+
+/// Validates tracks and coordinates playback state transitions.
+pub struct PlaybackService {
+    backend: Box<dyn PlaybackBackend>,
+    current: Option<Track>,
+    paused: bool,
+}
+
+impl std::fmt::Debug for PlaybackService {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PlaybackService")
+            .field("current", &self.current)
+            .field("paused", &self.paused)
+            .finish_non_exhaustive()
+    }
+}
+
+impl PlaybackService {
+    /// A service over `backend`.
+    #[must_use]
+    pub fn new(backend: Box<dyn PlaybackBackend>) -> Self {
+        Self {
+            backend,
+            current: None,
+            paused: false,
+        }
+    }
+
+    /// The loaded track.
+    #[must_use]
+    pub fn current_track(&self) -> Option<&Track> {
+        self.current.as_ref()
+    }
+
+    /// Whether a loaded track is paused.
+    #[must_use]
+    pub fn is_paused(&self) -> bool {
+        self.paused
+    }
+
+    /// Play `track` (it must be downloaded and its file must exist).
+    ///
+    /// # Errors
+    /// Validation or backend errors.
+    pub fn play(&mut self, track: &Track) -> Result<(), PlaybackError> {
+        let path = validated_local_path(track)?;
+        if self
+            .current
+            .as_ref()
+            .is_some_and(|current| current.cache_key() != track.cache_key())
+        {
+            self.backend.stop();
+        }
+        log::info!("Starting playback for {} - {}", track.artist, track.title);
+        self.backend.play(&path)?;
+        self.current = Some(track.clone());
+        self.paused = false;
+        Ok(())
+    }
+
+    /// Pause the current track.
+    ///
+    /// # Errors
+    /// When nothing is playing.
+    pub fn pause(&mut self) -> Result<(), PlaybackError> {
+        if self.current.is_none() {
+            return Err(PlaybackError("No track is currently playing".into()));
+        }
+        self.backend.pause();
+        self.paused = true;
+        Ok(())
+    }
+
+    /// Resume paused playback.
+    ///
+    /// # Errors
+    /// When nothing is paused.
+    pub fn resume(&mut self) -> Result<(), PlaybackError> {
+        if self.current.is_none() || !self.paused {
+            return Err(PlaybackError("No paused track to resume".into()));
+        }
+        self.backend.resume();
+        self.paused = false;
+        Ok(())
+    }
+
+    /// Stop playback and return the track that was playing.
+    pub fn stop(&mut self) -> Option<Track> {
+        let stopped = self.current.take()?;
+        self.backend.stop();
+        self.paused = false;
+        Some(stopped)
+    }
+
+    /// Forget the finished track without touching the backend.
+    pub fn finish_current(&mut self) -> Option<Track> {
+        self.paused = false;
+        self.current.take()
+    }
+
+    /// Seek the current track.
+    ///
+    /// # Errors
+    /// When nothing is playing or the backend fails.
+    pub fn seek(&mut self, position_ms: u64) -> Result<(), PlaybackError> {
+        if self.current.is_none() {
+            return Err(PlaybackError("No track is currently playing".into()));
+        }
+        self.backend.seek(position_ms)
+    }
+
+    /// Current position.
+    #[must_use]
+    pub fn position_ms(&self) -> u64 {
+        self.backend.position_ms()
+    }
+
+    /// Current duration.
+    #[must_use]
+    pub fn duration_ms(&self) -> u64 {
+        self.backend.duration_ms()
+    }
+
+    /// Set the volume (clamped to 0..=100).
+    pub fn set_volume(&mut self, volume_percent: i64) {
+        self.backend.set_volume(clamp_volume(volume_percent));
+    }
+
+    /// Mute or unmute.
+    pub fn set_muted(&mut self, muted: bool) {
+        self.backend.set_muted(muted);
+    }
+
+    /// Events since the last poll.
+    pub fn poll_events(&mut self) -> Vec<PlaybackEvent> {
+        self.backend.poll_events()
+    }
+}
+
+fn validated_local_path(track: &Track) -> Result<PathBuf, PlaybackError> {
+    if track.status != TrackStatus::Downloaded {
+        return Err(PlaybackError("Selected track is not downloaded".into()));
+    }
+    let Some(path) = track.local_path.as_deref().filter(|path| !path.is_empty()) else {
+        return Err(PlaybackError(
+            "Selected track has no local file path".into(),
+        ));
+    };
+    let path = PathBuf::from(path);
+    if !path.is_file() {
+        return Err(PlaybackError(format!(
+            "Local audio file does not exist: {}",
+            path.display()
+        )));
+    }
+    Ok(path)
+}
+
+/// Convert a 0-100 slider value to a linear amplitude like Qt's
+/// `QAudio::convertVolume(LogarithmicVolumeScale -> LinearVolumeScale)`.
+#[must_use]
+pub fn linear_volume(volume_percent: u8) -> f32 {
+    let volume = f64::from(volume_percent.min(100)) / 100.0;
+    if volume > 0.99 {
+        return 1.0;
+    }
+    #[allow(clippy::cast_possible_truncation)] // the result lies in 0..=1
+    let amplitude = (-(1.0 - volume).ln() / 100_f64.ln()) as f32;
+    amplitude
+}
+
+/// Ask `ffprobe` for the duration of `path` in milliseconds.
+#[must_use]
+pub fn probe_duration_ms(path: &Path) -> u64 {
+    let output = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=nw=1:nk=1",
+        ])
+        .arg(path)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output();
+    output
+        .ok()
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .and_then(|text| text.trim().parse::<f64>().ok())
+        .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
+        .map_or(0, |seconds| {
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let millis = (seconds * 1000.0).round() as u64;
+            millis
+        })
+}
+
+/// PCM stream decoded by an `ffmpeg` child process (interleaved `f32`).
+pub struct FfmpegPcmStream {
+    child: Child,
+    reader: BufReader<std::process::ChildStdout>,
+    samples_read: Arc<AtomicU64>,
+    finished: Arc<AtomicBool>,
+}
+
+impl std::fmt::Debug for FfmpegPcmStream {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FfmpegPcmStream").finish_non_exhaustive()
+    }
+}
+
+impl FfmpegPcmStream {
+    /// Start decoding `path` at `start_ms`.
+    ///
+    /// # Errors
+    /// When `ffmpeg` cannot be started.
+    pub fn spawn(path: &Path, start_ms: u64) -> Result<Self, PlaybackError> {
+        let start = format!("{}.{:03}", start_ms / 1000, start_ms % 1000);
+        let mut child = Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-ss", &start, "-i"])
+            .arg(path)
+            .args([
+                "-vn",
+                "-f",
+                "f32le",
+                "-ac",
+                &CHANNELS.to_string(),
+                "-ar",
+                &SAMPLE_RATE.to_string(),
+                "-",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|error| PlaybackError(format!("Could not start ffmpeg: {error}")))?;
+        let stdout = child
+            .stdout
+            .take()
+            .ok_or_else(|| PlaybackError("ffmpeg has no output pipe".into()))?;
+        Ok(Self {
+            child,
+            reader: BufReader::with_capacity(64 * 1024, stdout),
+            samples_read: Arc::new(AtomicU64::new(0)),
+            finished: Arc::new(AtomicBool::new(false)),
+        })
+    }
+
+    /// Counter of samples handed out so far (shared with the backend).
+    #[must_use]
+    pub fn samples_read(&self) -> Arc<AtomicU64> {
+        Arc::clone(&self.samples_read)
+    }
+
+    /// Flag set once the decoder ran dry (shared with the backend).
+    #[must_use]
+    pub fn finished_flag(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.finished)
+    }
+}
+
+impl Iterator for FfmpegPcmStream {
+    type Item = f32;
+
+    fn next(&mut self) -> Option<f32> {
+        let mut bytes = [0_u8; 4];
+        if self.reader.read_exact(&mut bytes).is_err() {
+            self.finished.store(true, Ordering::SeqCst);
+            return None;
+        }
+        self.samples_read.fetch_add(1, Ordering::Relaxed);
+        Some(f32::from_le_bytes(bytes))
+    }
+}
+
+impl Drop for FfmpegPcmStream {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+impl rodio::Source for FfmpegPcmStream {
+    fn current_span_len(&self) -> Option<usize> {
+        None
+    }
+
+    fn channels(&self) -> rodio::ChannelCount {
+        std::num::NonZero::new(CHANNELS).unwrap_or(std::num::NonZero::<u16>::MIN)
+    }
+
+    fn sample_rate(&self) -> rodio::SampleRate {
+        std::num::NonZero::new(SAMPLE_RATE).unwrap_or(std::num::NonZero::<u32>::MIN)
+    }
+
+    fn total_duration(&self) -> Option<Duration> {
+        None
+    }
+}
+
+/// Convert a sample count of the decoder output into milliseconds.
+#[must_use]
+pub fn samples_to_ms(samples: u64) -> u64 {
+    samples * 1000 / (u64::from(SAMPLE_RATE) * u64::from(CHANNELS))
+}
+
+struct Loaded {
+    path: PathBuf,
+    player: rodio::Player,
+    offset_ms: u64,
+    samples_read: Arc<AtomicU64>,
+    finished: Arc<AtomicBool>,
+    reported: bool,
+}
+
+/// The real backend: `ffmpeg` decodes, `rodio` plays on the default device.
+#[derive(Default)]
+pub struct FfmpegAudioBackend {
+    sink: Option<rodio::MixerDeviceSink>,
+    loaded: Option<Loaded>,
+    duration_ms: u64,
+    volume: u8,
+    muted: bool,
+    paused: bool,
+}
+
+impl FfmpegAudioBackend {
+    /// A backend that opens the audio device on first use.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            volume: 100,
+            ..Self::default()
+        }
+    }
+
+    fn effective_volume(&self) -> f32 {
+        if self.muted {
+            0.0
+        } else {
+            linear_volume(self.volume)
+        }
+    }
+
+    fn start(&mut self, path: &Path, offset_ms: u64) -> Result<(), PlaybackError> {
+        if self.sink.is_none() {
+            let mut sink = rodio::DeviceSinkBuilder::open_default_sink().map_err(|error| {
+                PlaybackError(format!("Could not open the audio device: {error}"))
+            })?;
+            sink.log_on_drop(false);
+            self.sink = Some(sink);
+        }
+        let stream = FfmpegPcmStream::spawn(path, offset_ms)?;
+        let samples_read = stream.samples_read();
+        let finished = stream.finished_flag();
+        let mixer = self.sink.as_ref().map(rodio::MixerDeviceSink::mixer);
+        let Some(mixer) = mixer else {
+            return Err(PlaybackError("Audio device is not available".into()));
+        };
+        let player = rodio::Player::connect_new(mixer);
+        player.set_volume(self.effective_volume());
+        player.append(stream);
+        if self.paused {
+            player.pause();
+        }
+        if let Some(previous) = self.loaded.take() {
+            previous.player.stop();
+        }
+        self.loaded = Some(Loaded {
+            path: path.to_path_buf(),
+            player,
+            offset_ms,
+            samples_read,
+            finished,
+            reported: false,
+        });
+        Ok(())
+    }
+}
+
+impl PlaybackBackend for FfmpegAudioBackend {
+    fn play(&mut self, path: &Path) -> Result<(), PlaybackError> {
+        self.paused = false;
+        self.duration_ms = probe_duration_ms(path);
+        self.start(path, 0)
+    }
+
+    fn pause(&mut self) {
+        self.paused = true;
+        if let Some(loaded) = &self.loaded {
+            loaded.player.pause();
+        }
+    }
+
+    fn resume(&mut self) {
+        self.paused = false;
+        if let Some(loaded) = &self.loaded {
+            loaded.player.play();
+        }
+    }
+
+    fn stop(&mut self) {
+        if let Some(loaded) = self.loaded.take() {
+            loaded.player.stop();
+        }
+        self.duration_ms = 0;
+        self.paused = false;
+    }
+
+    fn seek(&mut self, position_ms: u64) -> Result<(), PlaybackError> {
+        let Some(path) = self.loaded.as_ref().map(|loaded| loaded.path.clone()) else {
+            return Err(PlaybackError("No track is currently playing".into()));
+        };
+        let target = if self.duration_ms > 0 {
+            position_ms.min(self.duration_ms)
+        } else {
+            position_ms
+        };
+        self.start(&path, target)
+    }
+
+    fn position_ms(&self) -> u64 {
+        self.loaded.as_ref().map_or(0, |loaded| {
+            loaded.offset_ms + samples_to_ms(loaded.samples_read.load(Ordering::Relaxed))
+        })
+    }
+
+    fn duration_ms(&self) -> u64 {
+        self.duration_ms
+    }
+
+    fn set_volume(&mut self, volume_percent: u8) {
+        self.volume = volume_percent.min(100);
+        let volume = self.effective_volume();
+        if let Some(loaded) = &self.loaded {
+            loaded.player.set_volume(volume);
+        }
+    }
+
+    fn set_muted(&mut self, muted: bool) {
+        self.muted = muted;
+        let volume = self.effective_volume();
+        if let Some(loaded) = &self.loaded {
+            loaded.player.set_volume(volume);
+        }
+    }
+
+    fn poll_events(&mut self) -> Vec<PlaybackEvent> {
+        let Some(loaded) = self.loaded.as_mut() else {
+            return Vec::new();
+        };
+        if !loaded.reported && loaded.finished.load(Ordering::SeqCst) && loaded.player.empty() {
+            loaded.reported = true;
+            return vec![PlaybackEvent::Finished];
+        }
+        Vec::new()
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// Recording backend for service and controller tests.
+    #[derive(Default)]
+    pub(crate) struct FakeBackend {
+        pub log: Arc<Mutex<Vec<String>>>,
+        pub events: Arc<Mutex<Vec<PlaybackEvent>>>,
+        pub position: Arc<AtomicU64>,
+        pub duration: u64,
+        pub fail_play: bool,
+    }
+
+    impl PlaybackBackend for FakeBackend {
+        fn play(&mut self, path: &Path) -> Result<(), PlaybackError> {
+            if self.fail_play {
+                return Err(PlaybackError("device busy".into()));
+            }
+            self.log
+                .lock()
+                .unwrap()
+                .push(format!("play {}", path.display()));
+            Ok(())
+        }
+        fn pause(&mut self) {
+            self.log.lock().unwrap().push("pause".into());
+        }
+        fn resume(&mut self) {
+            self.log.lock().unwrap().push("resume".into());
+        }
+        fn stop(&mut self) {
+            self.log.lock().unwrap().push("stop".into());
+        }
+        fn seek(&mut self, position_ms: u64) -> Result<(), PlaybackError> {
+            self.position.store(position_ms, Ordering::SeqCst);
+            self.log.lock().unwrap().push(format!("seek {position_ms}"));
+            Ok(())
+        }
+        fn position_ms(&self) -> u64 {
+            self.position.load(Ordering::SeqCst)
+        }
+        fn duration_ms(&self) -> u64 {
+            self.duration
+        }
+        fn set_volume(&mut self, volume_percent: u8) {
+            self.log
+                .lock()
+                .unwrap()
+                .push(format!("volume {volume_percent}"));
+        }
+        fn set_muted(&mut self, muted: bool) {
+            self.log.lock().unwrap().push(format!("muted {muted}"));
+        }
+        fn poll_events(&mut self) -> Vec<PlaybackEvent> {
+            std::mem::take(&mut *self.events.lock().unwrap())
+        }
+    }
+
+    fn downloaded(dir: &Path, name: &str) -> Track {
+        let path = dir.join(format!("{name}.webm"));
+        std::fs::write(&path, b"x").unwrap();
+        Track {
+            local_path: Some(path.to_string_lossy().into_owned()),
+            status: TrackStatus::Downloaded,
+            ..Track::new(name, "t").unwrap()
+        }
+    }
+
+    #[test]
+    fn service_state_machine() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let backend = FakeBackend {
+            duration: 9000,
+            ..FakeBackend::default()
+        };
+        let log = Arc::clone(&backend.log);
+        let events = Arc::clone(&backend.events);
+        let mut service = PlaybackService::new(Box::new(backend));
+        assert!(service.pause().is_err());
+        assert!(service.resume().is_err());
+        assert!(service.seek(1).is_err());
+        assert_eq!(service.stop(), None);
+        assert_eq!(service.finish_current(), None);
+        let first = downloaded(dir.path(), "a");
+        let second = downloaded(dir.path(), "b");
+        service.play(&first).unwrap();
+        service.play(&first).unwrap();
+        service.play(&second).unwrap();
+        assert_eq!(service.current_track(), Some(&second));
+        service.pause().unwrap();
+        assert!(service.is_paused());
+        service.resume().unwrap();
+        assert!(service.resume().is_err());
+        service.seek(1234).unwrap();
+        assert_eq!(service.position_ms(), 1234);
+        assert_eq!(service.duration_ms(), 9000);
+        service.set_volume(150);
+        service.set_muted(true);
+        events.lock().unwrap().push(PlaybackEvent::Finished);
+        assert_eq!(service.poll_events(), vec![PlaybackEvent::Finished]);
+        assert_eq!(service.finish_current(), Some(second.clone()));
+        service.play(&first).unwrap();
+        assert_eq!(service.stop(), Some(first));
+        assert!(format!("{service:?}").contains("paused"));
+        let log = log.lock().unwrap().clone();
+        assert_eq!(
+            log.iter().filter(|line| *line == "stop").count(),
+            2,
+            "switching tracks and stopping stop the backend: {log:?}"
+        );
+        assert!(log.contains(&"volume 100".to_owned()));
+        assert!(log.contains(&"muted true".to_owned()));
+    }
+
+    #[test]
+    fn service_validates_tracks() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let mut service = PlaybackService::new(Box::new(FakeBackend::default()));
+        let fetched = Track::new("a", "b").unwrap();
+        assert_eq!(
+            service.play(&fetched).unwrap_err().0,
+            "Selected track is not downloaded"
+        );
+        let no_path = fetched.with_status(TrackStatus::Downloaded, None);
+        assert_eq!(
+            service.play(&no_path).unwrap_err().0,
+            "Selected track has no local file path"
+        );
+        let missing = Track {
+            local_path: Some("/missing.webm".into()),
+            ..no_path
+        };
+        assert!(
+            service
+                .play(&missing)
+                .unwrap_err()
+                .0
+                .starts_with("Local audio file does not exist")
+        );
+        let mut failing = PlaybackService::new(Box::new(FakeBackend {
+            fail_play: true,
+            ..FakeBackend::default()
+        }));
+        assert!(failing.play(&downloaded(dir.path(), "c")).is_err());
+        assert!(failing.current_track().is_none());
+    }
+
+    #[test]
+    fn volume_conversion_matches_qt() {
+        assert!((linear_volume(0) - 0.0).abs() < f32::EPSILON);
+        assert!((linear_volume(100) - 1.0).abs() < f32::EPSILON);
+        assert!((linear_volume(50) - 0.150_515).abs() < 1e-5);
+        assert!((linear_volume(200) - 1.0).abs() < f32::EPSILON);
+        assert_eq!(samples_to_ms(88_200), 1000);
+    }
+
+    fn sine(dir: &Path) -> PathBuf {
+        let path = dir.join("sine.ogg");
+        let status = Command::new("ffmpeg")
+            .args([
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:duration=1",
+                "-c:a",
+                "libvorbis",
+            ])
+            .arg(&path)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        path
+    }
+
+    #[test]
+    fn ffmpeg_stream_decodes_and_probes() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = sine(dir.path());
+        let duration = probe_duration_ms(&path);
+        assert!((900..=1100).contains(&duration), "{duration}");
+        assert_eq!(probe_duration_ms(&dir.path().join("missing.ogg")), 0);
+        let stream = FfmpegPcmStream::spawn(&path, 500).unwrap();
+        let counter = stream.samples_read();
+        let finished = stream.finished_flag();
+        assert!(format!("{stream:?}").contains("FfmpegPcmStream"));
+        assert_eq!(rodio::Source::channels(&stream).get(), 2);
+        assert_eq!(rodio::Source::sample_rate(&stream).get(), 44_100);
+        assert_eq!(rodio::Source::current_span_len(&stream), None);
+        assert_eq!(rodio::Source::total_duration(&stream), None);
+        let samples = stream.count();
+        assert!(samples > 30_000 && samples < 60_000, "{samples}");
+        assert_eq!(
+            counter.load(Ordering::SeqCst),
+            u64::try_from(samples).unwrap()
+        );
+        assert!(finished.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn real_backend_without_track_is_inert() {
+        let mut backend = FfmpegAudioBackend::new();
+        backend.pause();
+        backend.resume();
+        backend.set_volume(40);
+        backend.set_muted(true);
+        assert!((backend.effective_volume() - 0.0).abs() < f32::EPSILON);
+        backend.set_muted(false);
+        assert!(backend.effective_volume() > 0.0);
+        assert!(backend.seek(10).is_err());
+        assert_eq!(backend.position_ms(), 0);
+        assert_eq!(backend.duration_ms(), 0);
+        assert!(backend.poll_events().is_empty());
+        backend.stop();
+    }
+
+    #[test]
+    fn real_backend_plays_when_a_device_exists() {
+        // CI machines have no sound card: then play() must fail cleanly.
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = sine(dir.path());
+        let mut backend = FfmpegAudioBackend::new();
+        match backend.play(&path) {
+            Err(error) => assert!(error.0.contains("audio device"), "{error}"),
+            Ok(()) => {
+                backend.set_volume(0);
+                backend.pause();
+                backend.resume();
+                backend.seek(200).unwrap();
+                assert!(backend.duration_ms() > 0);
+                let deadline = std::time::Instant::now() + Duration::from_secs(5);
+                while backend.poll_events().is_empty() && std::time::Instant::now() < deadline {
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                assert!(backend.position_ms() >= 200);
+                backend.stop();
+            }
+        }
+    }
+}
