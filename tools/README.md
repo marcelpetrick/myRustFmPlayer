@@ -17,4 +17,5 @@ script prints its usage in its header comment and exits non-zero on failure.
 | [`package_release.sh`](package_release.sh) | Builds the release archive, CycloneDX SBOM and SHA256SUMS and verifies the archive in a clean prefix. |
 | [`compare_code_size.sh`](compare_code_size.sh) | Counts production and test lines of rewrite and upstream under identical rules (JSON). |
 | [`measure_runtime.sh`](measure_runtime.sh) | Measures idle peak memory of both applications under Xvfb plus the binary size (JSON). |
+| [`make_demo_screenshot.sh`](make_demo_screenshot.sh) | Renders the README screenshot offline from a throw-away demo library. |
 | [`install_system_deps.sh`](install_system_deps.sh) | Installs native build/runtime dependencies on Debian/Ubuntu or Arch/Manjaro. |

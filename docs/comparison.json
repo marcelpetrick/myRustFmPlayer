@@ -1,0 +1,19 @@
+{
+  "format": "oxidization-comparison/1",
+  "upstream": {"repository": "https://github.com/marcelpetrick/myLastFmPlayer", "revision": "bf2abccd8960037e2ee510424eebd31f7e83b437", "release": "v0.0.214"},
+  "rewrite": {"repository": "https://github.com/marcelpetrick/myRustFmPlayer"},
+  "environment": {"os": "Manjaro Linux x86_64", "display": "Xvfb 1280x900x24", "python": "3.14.10", "pyqt": "6.12.1", "rustc": "1.100.1", "slint": "1.19.1"},
+  "performance": {
+    "idle_peak_rss_mib": {"runs": 3, "upstream": {"median": 83, "min": 83, "max": 83}, "rewrite": {"median": 37, "min": 37, "max": 37}},
+    "rewrite_binary_bytes": 25281088,
+    "rewrite_container_image_mb": 732
+  },
+  "code_size": {
+    "rules": "non-blank physical lines; generated, vendored and translation files excluded",
+    "upstream": {"production": 7468, "tests": 14390},
+    "rewrite": {"production": 10381, "tests": 5152},
+    "change_percent": {"production": 39.0, "tests": -64.2}
+  },
+  "quality": {"upstream_line_coverage_percent": 99.52, "rewrite_line_coverage_percent": 96.84, "upstream_tests": 1056},
+  "effort": {"human_hours": null, "agent_model": "claude-opus-5-5", "input_tokens": null, "output_tokens": null, "cached_tokens": null}
+}
