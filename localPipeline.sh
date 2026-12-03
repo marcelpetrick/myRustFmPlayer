@@ -39,7 +39,7 @@ Stages (each one is reported in the final summary):
                     line coverage must be at least COVERAGE_MIN (default ${COVERAGE_MIN}%)
   7. docs           cargo doc with warnings as errors
   8. release        cargo build --release --locked
-  9. smoke          the release binary prints its version
+  9. smoke          the release binary prints its version and passes --self-check
  10. launch         start the release binary once (skip with --noRun)
 
 Options:
@@ -127,7 +127,7 @@ run_docs() {
 
 run_smoke() {
     local binary="${ROOT_DIR}/target/release/my-rust-fm-player"
-    "${binary}" --version
+    "${binary}" --version && "${binary}" --self-check
 }
 
 # --- stages ------------------------------------------------------------------
@@ -144,7 +144,7 @@ if run_stage tests "" run_tests_with_coverage; then
 fi
 run_stage docs "rustdoc clean" run_docs
 if run_stage release "target/release/my-rust-fm-player" cargo build --locked --release; then
-    run_stage smoke "--version" run_smoke
+    run_stage smoke "--version and --self-check" run_smoke
 else
     record smoke "SKIP" "release build failed"
 fi

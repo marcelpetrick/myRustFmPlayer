@@ -1,0 +1,960 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+
+msgctxt "ApplicationController"
+msgid "Re-checking {missing} not-found and {failed} failed tracks from the last run."
+msgstr "正在重新检查上次运行中 {missing} 首未找到和 {failed} 首失败的曲目。"
+
+msgctxt "ApplicationController"
+msgid "Stopping background work for {username}; completed items remain saved."
+msgstr "正在停止 {username} 的后台任务；已完成的项目仍会保留。"
+
+msgctxt "ApplicationController"
+msgid "Loaded {count} cached tracks for {username}; skipped Last.fm fetch."
+msgstr "已为 {username} 加载 {count} 首本地曲目；已跳过 Last.fm 获取。"
+
+msgctxt "ApplicationController"
+msgid "Dependency check finished: {message}"
+msgstr "依赖项检查完成：{message}"
+
+msgctxt "ApplicationController"
+msgid "Could not open data folder: {error}"
+msgstr "无法打开数据文件夹：{error}"
+
+msgctxt "ApplicationController"
+msgid "Opened data folder: {path}"
+msgstr "已打开数据文件夹：{path}"
+
+msgctxt "ApplicationController"
+msgid "Could not open data folder: {path}"
+msgstr "无法打开数据文件夹：{path}"
+
+msgctxt "ApplicationController"
+msgid "Could not open artist page: {url}"
+msgstr "无法打开艺术家页面：{url}"
+
+msgctxt "ApplicationController"
+msgid "Last.fm scrobbling is disabled because {api_key_env}/{api_secret_env} are not configured and no bundled credentials are available."
+msgstr "Last.fm 播放记录同步已禁用，因为未配置 {api_key_env}/{api_secret_env}，且没有可用的内置凭据。"
+
+msgctxt "ApplicationController"
+msgid "Loaded Last.fm scrobbling settings; stored session key is {state}."
+msgstr "已加载 Last.fm 播放记录同步设置；已保存的会话密钥状态为 {state}。"
+
+msgctxt "ApplicationController"
+msgid "present"
+msgstr "存在"
+
+msgctxt "ApplicationController"
+msgid "missing"
+msgstr "缺失"
+
+msgctxt "ApplicationController"
+msgid "Connected Last.fm scrobbling as {username}."
+msgstr "已以 {username} 身份连接 Last.fm 播放记录同步。"
+
+msgctxt "ApplicationController"
+msgid "Stored Last.fm session key could not be verified; scrobbling remains disconnected."
+msgstr "无法验证已保存的 Last.fm 会话密钥；播放记录同步仍处于断开状态。"
+
+msgctxt "ApplicationController"
+msgid "Opening preferences."
+msgstr "正在打开偏好设置。"
+
+msgctxt "ApplicationController"
+msgid "Preferences closed; no Last.fm scrobbling service is active."
+msgstr "偏好设置已关闭；没有活动的 Last.fm 播放记录同步服务。"
+
+msgctxt "ApplicationController"
+msgid "Saved Last.fm scrobbling preferences for {username}."
+msgstr "已保存 {username} 的 Last.fm 播放记录同步偏好设置。"
+
+msgctxt "ApplicationController"
+msgid "no user"
+msgstr "无用户"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before fetching tracks."
+msgstr "获取曲目前请输入 Last.fm 用户名。"
+
+msgctxt "ApplicationController"
+msgid "Background work is already running for {username}."
+msgstr "{username} 的后台任务已在运行。"
+
+msgctxt "ApplicationController"
+msgid "Found {count} cached tracks for {username}; checking Last.fm before using them."
+msgstr "找到 {username} 的 {count} 首本地曲目；使用前正在检查 Last.fm。"
+
+msgctxt "ApplicationController"
+msgid "Starting fetch"
+msgstr "开始获取"
+
+msgctxt "ApplicationController"
+msgid "Loaded cached tracks"
+msgstr "已加载本地曲目"
+
+msgctxt "ApplicationController"
+msgid "Could not verify Last.fm loved-track count for {username}; using {count} cached tracks: {error}"
+msgstr "无法验证 {username} 的 Last.fm 喜爱曲目数量；将使用 {count} 首本地曲目：{error}"
+
+msgctxt "ApplicationController"
+msgid "Could not reach Last.fm for {username}: {error}"
+msgstr "无法为 {username} 访问 Last.fm：{error}"
+
+msgctxt "ApplicationController"
+msgid "Could not read Last.fm loved-track count for {username}; fetching fresh data instead of trusting {count} cached tracks."
+msgstr "无法读取 {username} 的 Last.fm 喜爱曲目数量；将重新获取数据，而不使用 {count} 首本地曲目。"
+
+msgctxt "ApplicationController"
+msgid "Last.fm reports {online_count} loved tracks for {username}; cached track count matches."
+msgstr "Last.fm 显示 {username} 有 {online_count} 首喜爱曲目；本地曲目数量匹配。"
+
+msgctxt "ApplicationController"
+msgid "Last.fm reports {online_count} loved tracks for {username}, but the cache has {cached_count}; fetching fresh data."
+msgstr "Last.fm 显示 {username} 有 {online_count} 首喜爱曲目，但本地有 {cached_count} 首；正在重新获取数据。"
+
+msgctxt "ApplicationController"
+msgid "Starting fresh Last.fm fetch for {username}; {count} tracks expected."
+msgstr "开始为 {username} 重新从 Last.fm 获取；预计 {count} 首曲目。"
+
+msgctxt "ApplicationController"
+msgid "Starting fresh Last.fm fetch for {username}."
+msgstr "开始为 {username} 重新从 Last.fm 获取。"
+
+msgctxt "ApplicationController"
+msgid "Fetch resumed."
+msgstr "获取已恢复。"
+
+msgctxt "ApplicationController"
+msgid "Fetch paused."
+msgstr "获取已暂停。"
+
+msgctxt "ApplicationController"
+msgid "Stopping fetch."
+msgstr "停止获取。"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before resolving tracks."
+msgstr "解析曲目前请输入 Last.fm 用户名。"
+
+msgctxt "ApplicationController"
+msgid "Starting YouTube lookup for {username}; priority={priority}, limit={limit}."
+msgstr "开始为 {username} 查找 YouTube 来源；优先级={priority}，限制={limit}。"
+
+msgctxt "ApplicationController"
+msgid "none"
+msgstr "无"
+
+msgctxt "ApplicationController"
+msgid "all"
+msgstr "全部"
+
+msgctxt "ApplicationController"
+msgid "Starting YouTube lookup"
+msgstr "开始查找 YouTube 来源"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before downloading tracks."
+msgstr "下载曲目前请输入 Last.fm 用户名。"
+
+msgctxt "ApplicationController"
+msgid "Starting downloads for {username}; concurrency={concurrency}, priority={priority}, limit={limit}."
+msgstr "开始为 {username} 下载；并发数={concurrency}，优先级={priority}，限制={limit}。"
+
+msgctxt "ApplicationController"
+msgid "Starting downloads"
+msgstr "开始下载"
+
+msgctxt "ApplicationController"
+msgid "Select a downloaded track before playing."
+msgstr "播放前选择下载的曲目。"
+
+msgctxt "ApplicationController"
+msgid "Playback resumed."
+msgstr "播放已恢复。"
+
+msgctxt "ApplicationController"
+msgid "Playback paused."
+msgstr "播放已暂停。"
+
+msgctxt "ApplicationController"
+msgid "No track is currently playing."
+msgstr "当前没有正在播放的曲目。"
+
+msgctxt "ApplicationController"
+msgid "Playback stopped."
+msgstr "播放已停止。"
+
+msgctxt "ApplicationController"
+msgid "Seeked playback to {seconds} seconds."
+msgstr "已将播放位置跳转到 {seconds} 秒。"
+
+msgctxt "ApplicationController"
+msgid "Fetch for {username} returned invalid track data."
+msgstr "为 {username} 获取时返回了无效曲目数据。"
+
+msgctxt "ApplicationController"
+msgid "Fetched and stored {count} tracks for {username}."
+msgstr "已获取并存储 {username} 的 {count} 首曲目。"
+
+msgctxt "ApplicationController"
+msgid "Stopped fetch for {username} returned invalid data."
+msgstr "停止为 {username} 获取后返回了无效数据。"
+
+msgctxt "ApplicationController"
+msgid "Stopped fetch for {username} after {count} tracks."
+msgstr "为 {username} 获取到 {count} 首曲目后已停止。"
+
+msgctxt "ApplicationController"
+msgid "Fetch for {username} returned invalid partial data."
+msgstr "为 {username} 获取时返回了无效的部分数据。"
+
+msgctxt "ApplicationController"
+msgid "Fetch progress for {username}: {count} tracks are visible now."
+msgstr "{username} 的获取进度：当前已显示 {count} 首曲目。"
+
+msgctxt "ApplicationController"
+msgid "Fetched {count} tracks for {username}"
+msgstr "已获取 {username} 的 {count} 首曲目"
+
+msgctxt "ApplicationController"
+msgid "Workflow for {username} returned an invalid track update."
+msgstr "{username} 的工作流程返回了无效曲目更新。"
+
+msgctxt "ApplicationController"
+msgid "Track update from {username}: {artist} - {title} is now {status}."
+msgstr "{username} 的曲目更新：{artist} - {title} 现在状态为 {status}。"
+
+msgctxt "ApplicationController"
+msgid "Lookup for {username} returned invalid track data."
+msgstr "为 {username} 查找时返回了无效曲目数据。"
+
+msgctxt "ApplicationController"
+msgid "YouTube work stopped; completed items remain saved."
+msgstr "YouTube 工作已停止；已完成的项目会保留。"
+
+msgctxt "ApplicationController"
+msgid "Resolved YouTube URLs for {resolved_count}/{count} tracks; {not_found_count} were not found."
+msgstr "已为 {resolved_count}/{count} 首曲目解析 YouTube 网址；{not_found_count} 首未找到。"
+
+msgctxt "ApplicationController"
+msgid "No queued tracks are ready for download."
+msgstr "队列中没有可下载的曲目。"
+
+msgctxt "ApplicationController"
+msgid "Download for {username} returned invalid track data."
+msgstr "为 {username} 下载时返回了无效曲目数据。"
+
+msgctxt "ApplicationController"
+msgid "Download run for {username} finished: {downloaded_count}/{count} tracks downloaded, {failed_count} failed."
+msgstr "{username} 的下载任务已完成：已下载 {downloaded_count}/{count} 首曲目，{failed_count} 首失败。"
+
+msgctxt "ApplicationController"
+msgid "Failed"
+msgstr "失败"
+
+msgctxt "ApplicationController"
+msgid "Updating Last.fm now-playing for {artist} - {title}."
+msgstr "正在向 Last.fm 更新当前播放：{artist} - {title}。"
+
+msgctxt "ApplicationController"
+msgid "Playing {artist} - {title}."
+msgstr "正在播放 {artist} - {title}。"
+
+msgctxt "ApplicationController"
+msgid "Last.fm returned invalid artist image data."
+msgstr "Last.fm 返回了无效的艺术家图片数据。"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before preparing playback."
+msgstr "准备播放前请输入 Last.fm 用户名。"
+
+msgctxt "ApplicationController"
+msgid "Preparing {artist} - {title} for playback."
+msgstr "正在准备 {artist} - {title} 以供播放。"
+
+msgctxt "ApplicationController"
+msgid "Starting automatic YouTube lookup for {count} fetched tracks."
+msgstr "开始为 {count} 首已获取曲目自动查找 YouTube 来源。"
+
+msgctxt "ApplicationController"
+msgid "Stopping YouTube checks and downloads; completed items remain saved."
+msgstr "正在停止 YouTube 检查和下载；已完成的项目会保留。"
+
+msgctxt "ApplicationController"
+msgid "Resuming YouTube work."
+msgstr "正在恢复 YouTube 工作。"
+
+msgctxt "ApplicationController"
+msgid "No YouTube work remains to resume."
+msgstr "没有可恢复的 YouTube 工作。"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before retrying a track."
+msgstr "重试曲目前请输入 Last.fm 用户名。"
+
+msgctxt "ApplicationController"
+msgid "Retrying YouTube check for {artist} - {title}."
+msgstr "正在重试 {artist} - {title} 的 YouTube 检查。"
+
+msgctxt "ApplicationController"
+msgid "Retrying download for {artist} - {title}."
+msgstr "正在重试下载 {artist} - {title}。"
+
+msgctxt "ApplicationController"
+msgid "Connect to Last.fm in Preferences to unlove tracks."
+msgstr "请在偏好设置中连接 Last.fm 后再取消喜爱曲目。"
+
+msgctxt "ApplicationController"
+msgid "Only your own loved tracks can be unloved (connected as {account})."
+msgstr "只能取消你自己喜爱的曲目（当前连接账户：{account}）。"
+
+msgctxt "ApplicationController"
+msgid "Another unlove is still being sent to Last.fm."
+msgstr "另一个取消喜爱请求仍在发送到 Last.fm。"
+
+msgctxt "ApplicationController"
+msgid "Wait until fetching and YouTube work have finished, or stop them."
+msgstr "请等待获取和 YouTube 任务完成，或将其停止。"
+
+msgctxt "ApplicationController"
+msgid "Unloving {artist} - {title} on Last.fm."
+msgstr "正在 Last.fm 上取消喜爱 {artist} - {title}。"
+
+msgctxt "ApplicationController"
+msgid "Unloved {artist} - {title} on Last.fm."
+msgstr "已在 Last.fm 上取消喜爱 {artist} - {title}。"
+
+msgctxt "ApplicationController"
+msgid "Could not unlove {artist} - {title} on Last.fm: {error}"
+msgstr "无法在 Last.fm 上取消喜爱 {artist} - {title}：{error}"
+
+msgctxt "ApplicationController"
+msgid "Starting automatic download queue for resolved tracks."
+msgstr "正在为已解析的曲目启动自动下载队列。"
+
+msgctxt "ApplicationController"
+msgid "Starting priority download for selected track."
+msgstr "开始优先下载所选曲目。"
+
+msgctxt "ApplicationController"
+msgid "Submitting Last.fm scrobble for {artist} - {title}."
+msgstr "正在向 Last.fm 提交播放记录：{artist} - {title}。"
+
+msgctxt "ApplicationController"
+msgid "Finished playback for {artist} - {title}."
+msgstr "已完成播放 {artist} - {title}。"
+
+msgctxt "ApplicationController"
+msgid "Playback finished."
+msgstr "播放完毕。"
+
+msgctxt "ApplicationController"
+msgid "Continuing with random track: {artist} - {title}."
+msgstr "继续播放随机曲目：{artist} - {title}。"
+
+msgctxt "ApplicationController"
+msgid "Continuing with next track: {artist} - {title}."
+msgstr "继续播放下一首曲目：{artist} - {title}。"
+
+msgctxt "ApplicationController"
+msgid "All background work is finished; controls are enabled again."
+msgstr "全部后台任务已完成；控件已重新启用。"
+
+msgctxt "DependencyCheckResult"
+msgid "Dependencies installed: {tools}"
+msgstr "已安装依赖项：{tools}"
+
+msgctxt "DependencyCheckResult"
+msgid "Missing dependencies: {tools}"
+msgstr "缺少依赖项：{tools}"
+
+msgctxt "DownloadManager"
+msgid "Queued {count} downloads"
+msgstr "已加入 {count} 个下载任务"
+
+msgctxt "DownloadManager"
+msgid "Downloaded {done}/{total} tracks"
+msgstr "已下载 {done}/{total} 首曲目"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Looking up Last.fm user {username}"
+msgstr "正在查找 Last.fm 用户 {username}"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Stopped fetch after {count} tracks"
+msgstr "获取到 {count} 首曲目后已停止"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Fetched {count} tracks"
+msgstr "已获取 {count} 首曲目"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Found Last.fm user {username}"
+msgstr "找到 Last.fm 用户 {username}"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Fetched {count} tracks"
+msgstr "已获取 {count} 首曲目"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Fetched {done}/{total} tracks"
+msgstr "已获取 {done}/{total} 首曲目"
+
+msgctxt "LookupTracksWorker"
+msgid "Resolving YouTube URLs for {username}"
+msgstr "正在为 {username} 解析 YouTube 网址"
+
+msgctxt "LookupTracksWorker"
+msgid "YouTube lookup stopped"
+msgstr "YouTube 查找已停止"
+
+msgctxt "LookupTracksWorker"
+msgid "Resolved {count} tracks"
+msgstr "已解析 {count} 首曲目"
+
+msgctxt "MainWindow"
+msgid "Ready"
+msgstr "就绪"
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm…"
+msgstr "在 Last.fm 上取消喜爱…"
+
+msgctxt "MainWindow"
+msgid "Remove this track from your loved tracks on Last.fm"
+msgstr "从你在 Last.fm 上喜爱的曲目中移除此曲目"
+
+msgctxt "MainWindow"
+msgid "Connect to Last.fm in Preferences to unlove tracks"
+msgstr "请在偏好设置中连接 Last.fm 后再取消喜爱曲目"
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm?"
+msgstr "在 Last.fm 上取消喜爱？"
+
+msgctxt "MainWindow"
+msgid "Loved on: {loved_at}"
+msgstr "喜爱时间：{loved_at}"
+
+msgctxt "MainWindow"
+msgid "This WRITES TO YOUR LAST.FM ACCOUNT ({account}).\n\n\"{artist} – {title}\" will be removed from your loved tracks on last.fm."
+msgstr "此操作会写入你的 LAST.FM 账户（{account}）。\n\n“{artist} – {title}”将从你在 last.fm 上喜爱的曲目中移除。"
+
+msgctxt "MainWindow"
+msgid "The change is sent to last.fm immediately. It cannot be undone in myLastFmPlayer; you would have to love the track again on last.fm."
+msgstr "此更改会立即发送到 last.fm。无法在 myLastFmPlayer 中撤销；你需要在 last.fm 上重新喜爱该曲目。"
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm"
+msgstr "在 Last.fm 上取消喜爱"
+
+msgctxt "MainWindow"
+msgid "Retry"
+msgstr "重试"
+
+msgctxt "MainWindow"
+msgid "Select a failed track to retry"
+msgstr "选择失败的曲目进行重试"
+
+msgctxt "MainWindow"
+msgid "Retry YouTube Check"
+msgstr "重试 YouTube 检查"
+
+msgctxt "MainWindow"
+msgid "Search YouTube again for the selected track"
+msgstr "再次在 YouTube 上搜索所选曲目"
+
+msgctxt "MainWindow"
+msgid "Retry Download"
+msgstr "重试下载"
+
+msgctxt "MainWindow"
+msgid "Download the selected YouTube result again"
+msgstr "再次下载所选 YouTube 结果"
+
+msgctxt "MainWindow"
+msgid "Idle"
+msgstr "空闲"
+
+msgctxt "MainWindow"
+msgid "Loaded {count} tracks"
+msgstr "已加载 {count} 首曲目"
+
+msgctxt "MainWindow"
+msgid "Playlist: {count} titles"
+msgstr "播放列表：{count} 首曲目"
+
+msgctxt "MainWindow"
+msgid "Resume"
+msgstr "恢复"
+
+msgctxt "MainWindow"
+msgid "Pause"
+msgstr "暂停"
+
+msgctxt "MainWindow"
+msgid "Stop"
+msgstr "停止"
+
+msgctxt "MainWindow"
+msgid "Resume the paused Last.fm fetch"
+msgstr "恢复暂停的 Last.fm 获取"
+
+msgctxt "MainWindow"
+msgid "Pause the active Last.fm fetch"
+msgstr "暂停活动的 Last.fm 获取"
+
+msgctxt "MainWindow"
+msgid "Stop the active Last.fm fetch"
+msgstr "停止活动的 Last.fm 获取"
+
+msgctxt "MainWindow"
+msgid "Stopping YouTube…"
+msgstr "正在停止 YouTube…"
+
+msgctxt "MainWindow"
+msgid "Resume YouTube"
+msgstr "恢复 YouTube"
+
+msgctxt "MainWindow"
+msgid "Stop YouTube"
+msgstr "停止 YouTube"
+
+msgctxt "MainWindow"
+msgid "Stop or resume YouTube checks and downloads"
+msgstr "停止或恢复 YouTube 检查和下载"
+
+msgctxt "MainWindow"
+msgid "Fetch"
+msgstr "获取"
+
+msgctxt "MainWindow"
+msgid "Fetch loved tracks, then automatically check and download them from YouTube"
+msgstr "获取喜爱曲目，然后自动从 YouTube 检查并下载"
+
+msgctxt "MainWindow"
+msgid "Updated {artist} - {title}: {status}"
+msgstr "已更新 {artist} - {title}：{status}"
+
+msgctxt "MainWindow"
+msgid "Not playing"
+msgstr "未播放"
+
+msgctxt "MainWindow"
+msgid "Artist"
+msgstr "艺术家"
+
+msgctxt "MainWindow"
+msgid "About myLastFmPlayer"
+msgstr "关于 myLastFmPlayer"
+
+msgctxt "MainWindow"
+msgid "myLastFmPlayer {version}"
+msgstr "myLastFmPlayer {version}"
+
+msgctxt "MainWindow"
+msgid "Author: Marcel Petrick <a href=\"mailto:mail@marcelpetrick.it\">mail@marcelpetrick.it</a>"
+msgstr "作者：Marcel Petrick <a href=\"mailto:mail@marcelpetrick.it\">mail@marcelpetrick.it</a>"
+
+msgctxt "MainWindow"
+msgid "License: GNU GPLv3 or later."
+msgstr "许可证：GNU GPLv3 或更高版本。"
+
+msgctxt "MainWindow"
+msgid "This application fetches a user's public loved tracks from Last.fm, keeps local metadata, resolves playable sources through yt-dlp, downloads the best available audio, and plays it locally."
+msgstr "此应用会从 Last.fm 获取用户公开标记为喜爱的曲目，保留本地元数据，通过 yt-dlp 解析可播放来源，下载可用的最佳音频并在本地播放。"
+
+msgctxt "MainWindow"
+msgid "It is intended as a practical Linux desktop helper for rebuilding a personal loved-track collection without manually searching every song."
+msgstr "它可作为实用的 Linux 桌面助手，帮助重建个人喜爱曲目收藏，而不必手动搜索每一首歌。"
+
+msgctxt "MainWindow"
+msgid "Optional Last.fm scrobbling can connect the local playback workflow back to the user's Last.fm account."
+msgstr "可选的 Last.fm 播放记录同步可将本地播放流程连接回用户的 Last.fm 账户。"
+
+msgctxt "MainWindow"
+msgid "Open Source Licenses"
+msgstr "开源许可证"
+
+msgctxt "MainWindow"
+msgid "myLastFmPlayer is GPLv3-or-later software and uses these open-source libraries and external tools:"
+msgstr "myLastFmPlayer 是 GPLv3 或更高版本许可的软件，并使用以下开源库和外部工具："
+
+msgctxt "MainWindow"
+msgid "Python Software Foundation License; runtime for the application."
+msgstr "Python Software Foundation License；应用的运行时。"
+
+msgctxt "MainWindow"
+msgid "GNU GPL v3; Python bindings for the Qt desktop interface."
+msgstr "GNU GPL v3；Qt 桌面界面的 Python 绑定。"
+
+msgctxt "MainWindow"
+msgid "GNU LGPL v3 / GPL v3; cross-platform UI toolkit."
+msgstr "GNU LGPL v3 / GPL v3；跨平台 UI 工具包。"
+
+msgctxt "MainWindow"
+msgid "Apache License 2.0; HTTP client for Last.fm API calls."
+msgstr "Apache License 2.0；用于 Last.fm API 调用的 HTTP 客户端。"
+
+msgctxt "MainWindow"
+msgid "Apache License 2.0; Last.fm scrobbling integration."
+msgstr "Apache License 2.0；Last.fm 播放记录同步集成。"
+
+msgctxt "MainWindow"
+msgid "Unlicense; media lookup and download helper."
+msgstr "Unlicense；媒体查找和下载辅助工具。"
+
+msgctxt "MainWindow"
+msgid "LGPL/GPL family licenses depending on the installed build; audio conversion backend."
+msgstr "根据已安装构建而定的 LGPL/GPL 系列许可证；音频转换后端。"
+
+msgctxt "MainWindow"
+msgid "Development tools include {tools} under their respective open-source licenses."
+msgstr "开发工具包括 {tools}，它们分别使用各自的开源许可证。"
+
+msgctxt "MainWindow"
+msgid "This summary is informational; the complete license texts are provided by the installed projects and system packages."
+msgstr "此摘要仅供参考；完整许可证文本由已安装的项目和系统软件包提供。"
+
+msgctxt "MainWindow"
+msgid "Play"
+msgstr "播放"
+
+msgctxt "MainWindow"
+msgid "Resume playback"
+msgstr "继续播放"
+
+msgctxt "MainWindow"
+msgid "Pause playback"
+msgstr "暂停播放"
+
+msgctxt "MainWindow"
+msgid "Fetch loved tracks"
+msgstr "获取喜爱曲目"
+
+msgctxt "MainWindow"
+msgid "Preferences"
+msgstr "偏好设置"
+
+msgctxt "MainWindow"
+msgid "Open data folder in file manager"
+msgstr "在文件管理器中打开数据文件夹"
+
+msgctxt "MainWindow"
+msgid "Quit"
+msgstr "退出"
+
+msgctxt "MainWindow"
+msgid "Main"
+msgstr "主界面"
+
+msgctxt "MainWindow"
+msgid "Theme"
+msgstr "主题"
+
+msgctxt "MainWindow"
+msgid "Light"
+msgstr "浅色"
+
+msgctxt "MainWindow"
+msgid "Dark"
+msgstr "深色"
+
+msgctxt "MainWindow"
+msgid "Lilac"
+msgstr "淡紫"
+
+msgctxt "MainWindow"
+msgid "Mint"
+msgstr "薄荷绿"
+
+msgctxt "MainWindow"
+msgid "Language"
+msgstr "语言"
+
+msgctxt "MainWindow"
+msgid "Help"
+msgstr "帮助"
+
+msgctxt "MainWindow"
+msgid "Last.fm username"
+msgstr "Last.fm 用户名"
+
+msgctxt "MainWindow"
+msgid "Enter username"
+msgstr "输入用户名"
+
+msgctxt "MainWindow"
+msgid "Filter"
+msgstr "筛选"
+
+msgctxt "MainWindow"
+msgid "Artist, title, status, or error"
+msgstr "艺人、标题、状态或错误"
+
+msgctxt "MainWindow"
+msgid "Filter tracks"
+msgstr "筛选曲目"
+
+msgctxt "MainWindow"
+msgid "Track library"
+msgstr "曲目库"
+
+msgctxt "MainWindow"
+msgid "Reset"
+msgstr "重置"
+
+msgctxt "MainWindow"
+msgid "Enter your Last.fm username and press Fetch to load your loved tracks."
+msgstr "请输入您的 Last.fm 用户名并点击「获取」以加载喜爱曲目。"
+
+msgctxt "MainWindow"
+msgid "Playback"
+msgstr "播放"
+
+msgctxt "MainWindow"
+msgid "Now playing"
+msgstr "正在播放"
+
+msgctxt "MainWindow"
+msgid "Next"
+msgstr "下一首"
+
+msgctxt "MainWindow"
+msgid "Volume"
+msgstr "音量"
+
+msgctxt "MainWindow"
+msgid "Mute"
+msgstr "静音"
+
+msgctxt "MainWindow"
+msgid "Randomize"
+msgstr "随机播放"
+
+msgctxt "MainWindow"
+msgid "Open artist page on Last.fm"
+msgstr "在隐私窗口中打开 Last.fm 艺术家页面"
+
+msgctxt "MainWindow"
+msgid "Artist image"
+msgstr "艺人图片"
+
+msgctxt "MainWindow"
+msgid "Playback position"
+msgstr "播放位置"
+
+msgctxt "MainWindow"
+msgid "Last.fm discovery"
+msgstr "Last.fm 发现"
+
+msgctxt "MainWindow"
+msgid "YouTube checks"
+msgstr "YouTube 检查"
+
+msgctxt "MainWindow"
+msgid "Downloads"
+msgstr "下载"
+
+msgctxt "MainWindow"
+msgid "Clear log"
+msgstr "清除日志"
+
+msgctxt "MainWindow"
+msgid "Clear status updates and errors"
+msgstr "清除状态更新和错误"
+
+msgctxt "MainWindow"
+msgid "Status updates and errors will appear here."
+msgstr "状态更新和错误将显示在此处。"
+
+msgctxt "MainWindow"
+msgid "Status updates and errors"
+msgstr "状态更新和错误"
+
+msgctxt "MainWindow"
+msgid "Dependencies: yt-dlp, ffmpeg, and ffprobe not checked yet"
+msgstr "依赖项：yt-dlp、ffmpeg 和 ffprobe 尚未检查"
+
+msgctxt "PreferencesDialog"
+msgid "None (disabled)"
+msgstr "无（已禁用）"
+
+msgctxt "PreferencesDialog"
+msgid "Preferences"
+msgstr "偏好设置"
+
+msgctxt "PreferencesDialog"
+msgid "Last.fm Authentication"
+msgstr "Last.fm 身份验证"
+
+msgctxt "PreferencesDialog"
+msgid "Authenticate with Last.fm"
+msgstr "通过 Last.fm 进行身份验证"
+
+msgctxt "PreferencesDialog"
+msgid "I've authorized"
+msgstr "我已授权"
+
+msgctxt "PreferencesDialog"
+msgid "Disconnect"
+msgstr "断开连接"
+
+msgctxt "PreferencesDialog"
+msgid "Scrobbling"
+msgstr "播放记录同步"
+
+msgctxt "PreferencesDialog"
+msgid "Enable scrobbling"
+msgstr "启用播放记录同步"
+
+msgctxt "PreferencesDialog"
+msgid "Submits to Last.fm after 33% of each track has been played."
+msgstr "每首曲目播放 33% 后将播放记录提交到 Last.fm。"
+
+msgctxt "PreferencesDialog"
+msgid "YouTube Downloads"
+msgstr "YouTube 下载"
+
+msgctxt "PreferencesDialog"
+msgid "Browser cookies:"
+msgstr "浏览器 Cookie："
+
+msgctxt "PreferencesDialog"
+msgid "Parallel YouTube checks and downloads:"
+msgstr "并行 YouTube 检查和下载："
+
+msgctxt "PreferencesDialog"
+msgid "Select the browser whose YouTube login cookies yt-dlp should use. Required for age-restricted videos. You must be signed into YouTube in the selected browser. The parallel-work limit applies to new YouTube checks and downloads."
+msgstr "选择 yt-dlp 应使用其 YouTube 登录 Cookie 的浏览器。播放有年龄限制的视频时必须使用此选项。您必须已在所选浏览器中登录 YouTube。并行任务限制适用于新的 YouTube 检查和下载。"
+
+msgctxt "PreferencesDialog"
+msgid "Privacy"
+msgstr "隐私"
+
+msgctxt "PreferencesDialog"
+msgid "Keep saved library and Last.fm session after quitting"
+msgstr "退出后保留已保存的曲库和 Last.fm 会话"
+
+msgctxt "PreferencesDialog"
+msgid "When disabled, closing the app deletes saved track lists, lookup and download caches, and Last.fm authentication. Downloaded audio files remain."
+msgstr "禁用后，关闭应用会删除已保存的曲目列表、查找和下载缓存以及 Last.fm 身份验证信息。已下载的音频文件会保留。"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ API credentials not configured.\nSet LASTFM_API_KEY and LASTFM_API_SECRET environment variables."
+msgstr "⚠ 未配置 API 凭据。\n设置 LASTFM_API_KEY 和 LASTFM_API_SECRET 环境变量。"
+
+msgctxt "PreferencesDialog"
+msgid "🟢 Connected as {username}"
+msgstr "🟢 已以 {username} 身份连接"
+
+msgctxt "PreferencesDialog"
+msgid "🔵 Browser opened — authorize the app, then click «I've authorized»."
+msgstr "🔵 浏览器已打开 — 请授权此应用，然后点击“我已授权”。"
+
+msgctxt "PreferencesDialog"
+msgid "🔴 Not connected"
+msgstr "🔴 未连接"
+
+msgctxt "PreferencesDialog"
+msgid "Starting Last.fm authentication…"
+msgstr "正在启动 Last.fm 身份验证…"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Could not start authentication. Check API credentials."
+msgstr "⚠ 无法启动身份验证。请检查 API 凭据。"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Could not open the browser. Open this authorization link manually: {url}"
+msgstr "⚠ 无法打开浏览器。请手动打开此授权链接：{url}"
+
+msgctxt "PreferencesDialog"
+msgid "Confirming Last.fm authorization…"
+msgstr "正在确认 Last.fm 授权…"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Authorization not confirmed yet. Authorize in the browser, then try again."
+msgstr "⚠ 授权尚未确认。请先在浏览器中授权，然后重试。"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Last.fm authentication failed: {error}"
+msgstr "⚠ Last.fm 身份验证失败：{error}"
+
+msgctxt "TrackTableModel"
+msgid "Artist"
+msgstr "艺术家"
+
+msgctxt "TrackTableModel"
+msgid "Title"
+msgstr "曲名"
+
+msgctxt "TrackTableModel"
+msgid "Loved at"
+msgstr "标记喜爱时间"
+
+msgctxt "TrackTableModel"
+msgid "Status"
+msgstr "状态"
+
+msgctxt "TrackTableModel"
+msgid "File"
+msgstr "文件"
+
+msgctxt "TrackTableModel"
+msgid "{status}: {error}"
+msgstr "{status}：{error}"
+
+msgctxt "TrackTableModel"
+msgid "No matching YouTube result was found."
+msgstr "未找到匹配的 YouTube 结果。"
+
+msgctxt "TrackTableModel"
+msgid "Fetched"
+msgstr "已获取"
+
+msgctxt "TrackTableModel"
+msgid "Queued"
+msgstr "已排队"
+
+msgctxt "TrackTableModel"
+msgid "Searching"
+msgstr "正在搜索"
+
+msgctxt "TrackTableModel"
+msgid "Lookup failed"
+msgstr "查找失败"
+
+msgctxt "TrackTableModel"
+msgid "Downloading"
+msgstr "正在下载"
+
+msgctxt "TrackTableModel"
+msgid "Downloaded"
+msgstr "已下载"
+
+msgctxt "TrackTableModel"
+msgid "Failed"
+msgstr "失败"
+
+msgctxt "TrackTableModel"
+msgid "Not found"
+msgstr "未找到"
+
+msgctxt "TrackTableModel"
+msgid "{bitrate} kbps"
+msgstr "{bitrate} kbps"
+
+msgctxt "YouTubeResolver"
+msgid "Searching {done}/{total}: {artist} - {title}"
+msgstr "正在搜索 {done}/{total}：{artist} - {title}"
+
+msgctxt "YouTubeResolver"
+msgid "Resolved {done}/{total}: {artist} - {title}"
+msgstr "已解析 {done}/{total}：{artist} - {title}"
+
+msgctxt "YouTubeResolver"
+msgid "No YouTube result {done}/{total}: {artist} - {title}"
+msgstr "未找到 YouTube 结果 {done}/{total}：{artist} - {title}"

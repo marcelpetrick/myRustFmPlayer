@@ -1,0 +1,960 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: uk\n"
+
+msgctxt "ApplicationController"
+msgid "Re-checking {missing} not-found and {failed} failed tracks from the last run."
+msgstr "Повторна перевірка {missing} незнайдених і {failed} невдалих треків з минулого запуску."
+
+msgctxt "ApplicationController"
+msgid "Stopping background work for {username}; completed items remain saved."
+msgstr "Фонову роботу для {username} зупинено; завершені елементи залишаються збереженими."
+
+msgctxt "ApplicationController"
+msgid "Loaded {count} cached tracks for {username}; skipped Last.fm fetch."
+msgstr "Завантажено {count} збережених треків для {username}; отримання з Last.fm пропущено."
+
+msgctxt "ApplicationController"
+msgid "Dependency check finished: {message}"
+msgstr "Перевірку залежностей завершено: {message}"
+
+msgctxt "ApplicationController"
+msgid "Could not open data folder: {error}"
+msgstr "Не вдалося відкрити теку даних: {error}"
+
+msgctxt "ApplicationController"
+msgid "Opened data folder: {path}"
+msgstr "Відкрито теку даних: {path}"
+
+msgctxt "ApplicationController"
+msgid "Could not open data folder: {path}"
+msgstr "Не вдалося відкрити теку даних: {path}"
+
+msgctxt "ApplicationController"
+msgid "Could not open artist page: {url}"
+msgstr "Не вдалося відкрити сторінку виконавця: {url}"
+
+msgctxt "ApplicationController"
+msgid "Last.fm scrobbling is disabled because {api_key_env}/{api_secret_env} are not configured and no bundled credentials are available."
+msgstr "Скроблінг Last.fm вимкнено, оскільки {api_key_env}/{api_secret_env} не налаштовано, а надані облікові дані недоступні."
+
+msgctxt "ApplicationController"
+msgid "Loaded Last.fm scrobbling settings; stored session key is {state}."
+msgstr "Завантажено налаштування скроблінгу Last.fm; збережений ключ сеансу: {state}."
+
+msgctxt "ApplicationController"
+msgid "present"
+msgstr "наявний"
+
+msgctxt "ApplicationController"
+msgid "missing"
+msgstr "відсутній"
+
+msgctxt "ApplicationController"
+msgid "Connected Last.fm scrobbling as {username}."
+msgstr "Скроблінг Last.fm підключено як {username}."
+
+msgctxt "ApplicationController"
+msgid "Stored Last.fm session key could not be verified; scrobbling remains disconnected."
+msgstr "Не вдалося перевірити збережений ключ сеансу Last.fm; скроблінг залишається від'єднаним."
+
+msgctxt "ApplicationController"
+msgid "Opening preferences."
+msgstr "Відкриваємо налаштування."
+
+msgctxt "ApplicationController"
+msgid "Preferences closed; no Last.fm scrobbling service is active."
+msgstr "Налаштування закрито; жодна служба скроблінгу Last.fm не активна."
+
+msgctxt "ApplicationController"
+msgid "Saved Last.fm scrobbling preferences for {username}."
+msgstr "Збережено параметри скроблінгу Last.fm для {username}."
+
+msgctxt "ApplicationController"
+msgid "no user"
+msgstr "немає користувача"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before fetching tracks."
+msgstr "Введіть ім’я користувача Last.fm, перш ніж завантажувати треки."
+
+msgctxt "ApplicationController"
+msgid "Background work is already running for {username}."
+msgstr "Фонова робота для {username} уже виконується."
+
+msgctxt "ApplicationController"
+msgid "Found {count} cached tracks for {username}; checking Last.fm before using them."
+msgstr "Знайдено {count} збережених треків для {username}; перед використанням перевіряємо Last.fm."
+
+msgctxt "ApplicationController"
+msgid "Starting fetch"
+msgstr "Починаємо отримання"
+
+msgctxt "ApplicationController"
+msgid "Loaded cached tracks"
+msgstr "Завантажено кешовані треки"
+
+msgctxt "ApplicationController"
+msgid "Could not verify Last.fm loved-track count for {username}; using {count} cached tracks: {error}"
+msgstr "Не вдалося перевірити кількість улюблених треків Last.fm для {username}; використовуємо {count} збережених треків: {error}"
+
+msgctxt "ApplicationController"
+msgid "Could not reach Last.fm for {username}: {error}"
+msgstr "Last.fm для {username} недоступний: {error}"
+
+msgctxt "ApplicationController"
+msgid "Could not read Last.fm loved-track count for {username}; fetching fresh data instead of trusting {count} cached tracks."
+msgstr "Не вдалося прочитати кількість улюблених треків Last.fm для {username}; отримуємо свіжі дані замість використання {count} збережених треків."
+
+msgctxt "ApplicationController"
+msgid "Last.fm reports {online_count} loved tracks for {username}; cached track count matches."
+msgstr "Last.fm повідомляє про {online_count} улюблених треків для {username}; кількість збережених треків збігається."
+
+msgctxt "ApplicationController"
+msgid "Last.fm reports {online_count} loved tracks for {username}, but the cache has {cached_count}; fetching fresh data."
+msgstr "Last.fm повідомляє про {online_count} улюблених треків для {username}, але локально збережено {cached_count}; отримуємо свіжі дані."
+
+msgctxt "ApplicationController"
+msgid "Starting fresh Last.fm fetch for {username}; {count} tracks expected."
+msgstr "Починаємо нове отримання з Last.fm для {username}; очікується {count} треків."
+
+msgctxt "ApplicationController"
+msgid "Starting fresh Last.fm fetch for {username}."
+msgstr "Починаємо нове отримання з Last.fm для {username}."
+
+msgctxt "ApplicationController"
+msgid "Fetch resumed."
+msgstr "Отримання відновлено."
+
+msgctxt "ApplicationController"
+msgid "Fetch paused."
+msgstr "Отримання призупинено."
+
+msgctxt "ApplicationController"
+msgid "Stopping fetch."
+msgstr "Зупинка отримання."
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before resolving tracks."
+msgstr "Введіть ім’я користувача Last.fm, перш ніж шукати треки."
+
+msgctxt "ApplicationController"
+msgid "Starting YouTube lookup for {username}; priority={priority}, limit={limit}."
+msgstr "Починаємо пошук джерел на YouTube для {username}; пріоритет={priority}, обмеження={limit}."
+
+msgctxt "ApplicationController"
+msgid "none"
+msgstr "немає"
+
+msgctxt "ApplicationController"
+msgid "all"
+msgstr "усі"
+
+msgctxt "ApplicationController"
+msgid "Starting YouTube lookup"
+msgstr "Починаємо пошук джерел на YouTube"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before downloading tracks."
+msgstr "Перед завантаженням треків введіть ім’я користувача Last.fm."
+
+msgctxt "ApplicationController"
+msgid "Starting downloads for {username}; concurrency={concurrency}, priority={priority}, limit={limit}."
+msgstr "Починаємо завантаження для {username}; паралельних={concurrency}, пріоритет={priority}, обмеження={limit}."
+
+msgctxt "ApplicationController"
+msgid "Starting downloads"
+msgstr "Починаємо завантаження"
+
+msgctxt "ApplicationController"
+msgid "Select a downloaded track before playing."
+msgstr "Виберіть завантажений трек перед відтворенням."
+
+msgctxt "ApplicationController"
+msgid "Playback resumed."
+msgstr "Відтворення відновлено."
+
+msgctxt "ApplicationController"
+msgid "Playback paused."
+msgstr "Відтворення призупинено."
+
+msgctxt "ApplicationController"
+msgid "No track is currently playing."
+msgstr "Жоден трек зараз не відтворюється."
+
+msgctxt "ApplicationController"
+msgid "Playback stopped."
+msgstr "Відтворення зупинено."
+
+msgctxt "ApplicationController"
+msgid "Seeked playback to {seconds} seconds."
+msgstr "Перемотано відтворення до {seconds} с."
+
+msgctxt "ApplicationController"
+msgid "Fetch for {username} returned invalid track data."
+msgstr "Отримання для {username} повернуло некоректні дані треку."
+
+msgctxt "ApplicationController"
+msgid "Fetched and stored {count} tracks for {username}."
+msgstr "Отримано та збережено {count} треків для {username}."
+
+msgctxt "ApplicationController"
+msgid "Stopped fetch for {username} returned invalid data."
+msgstr "Зупинене отримання для {username} повернуло некоректні дані."
+
+msgctxt "ApplicationController"
+msgid "Stopped fetch for {username} after {count} tracks."
+msgstr "Отримання для {username} зупинено після {count} треків."
+
+msgctxt "ApplicationController"
+msgid "Fetch for {username} returned invalid partial data."
+msgstr "Отримання для {username} повернуло некоректні часткові дані."
+
+msgctxt "ApplicationController"
+msgid "Fetch progress for {username}: {count} tracks are visible now."
+msgstr "Перебіг отримання для {username}: зараз видно {count} треків."
+
+msgctxt "ApplicationController"
+msgid "Fetched {count} tracks for {username}"
+msgstr "Отримано {count} треків для {username}"
+
+msgctxt "ApplicationController"
+msgid "Workflow for {username} returned an invalid track update."
+msgstr "Робочий процес для {username} повернув некоректне оновлення треку."
+
+msgctxt "ApplicationController"
+msgid "Track update from {username}: {artist} - {title} is now {status}."
+msgstr "Оновлення треку для {username}: {artist} - {title} тепер має статус {status}."
+
+msgctxt "ApplicationController"
+msgid "Lookup for {username} returned invalid track data."
+msgstr "Пошук для {username} повернув некоректні дані треку."
+
+msgctxt "ApplicationController"
+msgid "YouTube work stopped; completed items remain saved."
+msgstr "Роботу з YouTube зупинено; завершені елементи залишаються збереженими."
+
+msgctxt "ApplicationController"
+msgid "Resolved YouTube URLs for {resolved_count}/{count} tracks; {not_found_count} were not found."
+msgstr "Знайдено URL-адреси YouTube для {resolved_count}/{count} треків; {not_found_count} не знайдено."
+
+msgctxt "ApplicationController"
+msgid "No queued tracks are ready for download."
+msgstr "У черзі немає треків, готових до завантаження."
+
+msgctxt "ApplicationController"
+msgid "Download for {username} returned invalid track data."
+msgstr "Завантаження для {username} повернуло некоректні дані треку."
+
+msgctxt "ApplicationController"
+msgid "Download run for {username} finished: {downloaded_count}/{count} tracks downloaded, {failed_count} failed."
+msgstr "Завантаження для {username} завершено: {downloaded_count}/{count} треків завантажено, {failed_count} не вдалося."
+
+msgctxt "ApplicationController"
+msgid "Failed"
+msgstr "Не вдалося"
+
+msgctxt "ApplicationController"
+msgid "Updating Last.fm now-playing for {artist} - {title}."
+msgstr "Оновлюємо «зараз відтворюється» Last.fm для {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Playing {artist} - {title}."
+msgstr "Відтворюється {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Last.fm returned invalid artist image data."
+msgstr "Last.fm повернув некоректні дані зображення виконавця."
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before preparing playback."
+msgstr "Перед підготовкою відтворення введіть ім’я користувача Last.fm."
+
+msgctxt "ApplicationController"
+msgid "Preparing {artist} - {title} for playback."
+msgstr "Готуємо {artist} - {title} до відтворення."
+
+msgctxt "ApplicationController"
+msgid "Starting automatic YouTube lookup for {count} fetched tracks."
+msgstr "Починаємо автоматичний пошук джерел на YouTube для {count} отриманих треків."
+
+msgctxt "ApplicationController"
+msgid "Stopping YouTube checks and downloads; completed items remain saved."
+msgstr "Зупинення перевірок і завантажень YouTube; завершені елементи залишаються збереженими."
+
+msgctxt "ApplicationController"
+msgid "Resuming YouTube work."
+msgstr "Відновлення роботи з YouTube."
+
+msgctxt "ApplicationController"
+msgid "No YouTube work remains to resume."
+msgstr "Немає роботи з YouTube, яку можна відновити."
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before retrying a track."
+msgstr "Введіть ім’я користувача Last.fm, перш ніж повторювати спробу для композиції."
+
+msgctxt "ApplicationController"
+msgid "Retrying YouTube check for {artist} - {title}."
+msgstr "Повторна перевірка YouTube для {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Retrying download for {artist} - {title}."
+msgstr "Повторна спроба завантаження для {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Connect to Last.fm in Preferences to unlove tracks."
+msgstr "Під’єднайтеся до Last.fm у налаштуваннях, щоб прибирати композиції з улюблених."
+
+msgctxt "ApplicationController"
+msgid "Only your own loved tracks can be unloved (connected as {account})."
+msgstr "Прибрати з улюблених можна лише власні композиції (під’єднано як {account})."
+
+msgctxt "ApplicationController"
+msgid "Another unlove is still being sent to Last.fm."
+msgstr "Інше прибирання з улюблених ще надсилається до Last.fm."
+
+msgctxt "ApplicationController"
+msgid "Wait until fetching and YouTube work have finished, or stop them."
+msgstr "Зачекайте, доки завершаться отримання та робота з YouTube, або зупиніть їх."
+
+msgctxt "ApplicationController"
+msgid "Unloving {artist} - {title} on Last.fm."
+msgstr "Прибираємо {artist} - {title} з улюблених на Last.fm."
+
+msgctxt "ApplicationController"
+msgid "Unloved {artist} - {title} on Last.fm."
+msgstr "{artist} - {title} прибрано з улюблених на Last.fm."
+
+msgctxt "ApplicationController"
+msgid "Could not unlove {artist} - {title} on Last.fm: {error}"
+msgstr "Не вдалося прибрати {artist} - {title} з улюблених на Last.fm: {error}"
+
+msgctxt "ApplicationController"
+msgid "Starting automatic download queue for resolved tracks."
+msgstr "Запускаємо чергу автоматичного завантаження для знайдених треків."
+
+msgctxt "ApplicationController"
+msgid "Starting priority download for selected track."
+msgstr "Починаємо пріоритетне завантаження вибраного треку."
+
+msgctxt "ApplicationController"
+msgid "Submitting Last.fm scrobble for {artist} - {title}."
+msgstr "Надсилаємо скробл Last.fm для {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Finished playback for {artist} - {title}."
+msgstr "Завершено відтворення {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Playback finished."
+msgstr "Відтворення завершено."
+
+msgctxt "ApplicationController"
+msgid "Continuing with random track: {artist} - {title}."
+msgstr "Продовжуємо випадковим треком: {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Continuing with next track: {artist} - {title}."
+msgstr "Продовжуємо наступним треком: {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "All background work is finished; controls are enabled again."
+msgstr "Вся фонова робота завершена; елементи керування знову ввімкнено."
+
+msgctxt "DependencyCheckResult"
+msgid "Dependencies installed: {tools}"
+msgstr "Установлено залежності: {tools}"
+
+msgctxt "DependencyCheckResult"
+msgid "Missing dependencies: {tools}"
+msgstr "Відсутні залежності: {tools}"
+
+msgctxt "DownloadManager"
+msgid "Queued {count} downloads"
+msgstr "У черзі {count} завантажень"
+
+msgctxt "DownloadManager"
+msgid "Downloaded {done}/{total} tracks"
+msgstr "Завантажено треків: {done}/{total}"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Looking up Last.fm user {username}"
+msgstr "Пошук користувача Last.fm {username}"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Stopped fetch after {count} tracks"
+msgstr "Отримання зупинено після {count} треків"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Fetched {count} tracks"
+msgstr "Отримано {count} треків"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Found Last.fm user {username}"
+msgstr "Знайдено користувача Last.fm {username}"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Fetched {count} tracks"
+msgstr "Отримано {count} треків"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Fetched {done}/{total} tracks"
+msgstr "Отримано {done}/{total} треків"
+
+msgctxt "LookupTracksWorker"
+msgid "Resolving YouTube URLs for {username}"
+msgstr "Пошук URL-адрес YouTube для {username}"
+
+msgctxt "LookupTracksWorker"
+msgid "YouTube lookup stopped"
+msgstr "Пошук у YouTube зупинено"
+
+msgctxt "LookupTracksWorker"
+msgid "Resolved {count} tracks"
+msgstr "Знайдено {count} треків"
+
+msgctxt "MainWindow"
+msgid "Ready"
+msgstr "Готово"
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm…"
+msgstr "Прибрати з улюблених на Last.fm…"
+
+msgctxt "MainWindow"
+msgid "Remove this track from your loved tracks on Last.fm"
+msgstr "Прибрати цю композицію з ваших улюблених на Last.fm"
+
+msgctxt "MainWindow"
+msgid "Connect to Last.fm in Preferences to unlove tracks"
+msgstr "Під’єднайтеся до Last.fm у налаштуваннях, щоб прибирати композиції з улюблених"
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm?"
+msgstr "Прибрати з улюблених на Last.fm?"
+
+msgctxt "MainWindow"
+msgid "Loved on: {loved_at}"
+msgstr "Додано до улюблених: {loved_at}"
+
+msgctxt "MainWindow"
+msgid "This WRITES TO YOUR LAST.FM ACCOUNT ({account}).\n\n\"{artist} – {title}\" will be removed from your loved tracks on last.fm."
+msgstr "Це ЗАПИСУЄ ДО ВАШОГО ОБЛІКОВОГО ЗАПИСУ LAST.FM ({account}).\n\n«{artist} – {title}» буде прибрано з ваших улюблених на last.fm."
+
+msgctxt "MainWindow"
+msgid "The change is sent to last.fm immediately. It cannot be undone in myLastFmPlayer; you would have to love the track again on last.fm."
+msgstr "Зміну буде негайно надіслано до last.fm. Її не можна скасувати в myLastFmPlayer; вам доведеться знову додати композицію до улюблених на last.fm."
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm"
+msgstr "Прибрати з улюблених на Last.fm"
+
+msgctxt "MainWindow"
+msgid "Retry"
+msgstr "Повторити"
+
+msgctxt "MainWindow"
+msgid "Select a failed track to retry"
+msgstr "Виберіть невдалу композицію для повторної спроби"
+
+msgctxt "MainWindow"
+msgid "Retry YouTube Check"
+msgstr "Повторити перевірку YouTube"
+
+msgctxt "MainWindow"
+msgid "Search YouTube again for the selected track"
+msgstr "Знову знайти вибрану композицію на YouTube"
+
+msgctxt "MainWindow"
+msgid "Retry Download"
+msgstr "Повторити завантаження"
+
+msgctxt "MainWindow"
+msgid "Download the selected YouTube result again"
+msgstr "Знову завантажити вибраний результат YouTube"
+
+msgctxt "MainWindow"
+msgid "Idle"
+msgstr "Очікування"
+
+msgctxt "MainWindow"
+msgid "Loaded {count} tracks"
+msgstr "Завантажено {count} треків"
+
+msgctxt "MainWindow"
+msgid "Playlist: {count} titles"
+msgstr "Список відтворення: {count} треків"
+
+msgctxt "MainWindow"
+msgid "Resume"
+msgstr "Відновити"
+
+msgctxt "MainWindow"
+msgid "Pause"
+msgstr "Пауза"
+
+msgctxt "MainWindow"
+msgid "Stop"
+msgstr "Зупинити"
+
+msgctxt "MainWindow"
+msgid "Resume the paused Last.fm fetch"
+msgstr "Відновити призупинене отримання Last.fm"
+
+msgctxt "MainWindow"
+msgid "Pause the active Last.fm fetch"
+msgstr "Призупинити активне отримання Last.fm"
+
+msgctxt "MainWindow"
+msgid "Stop the active Last.fm fetch"
+msgstr "Зупинити активне отримання Last.fm"
+
+msgctxt "MainWindow"
+msgid "Stopping YouTube…"
+msgstr "Зупинення YouTube…"
+
+msgctxt "MainWindow"
+msgid "Resume YouTube"
+msgstr "Відновити YouTube"
+
+msgctxt "MainWindow"
+msgid "Stop YouTube"
+msgstr "Зупинити YouTube"
+
+msgctxt "MainWindow"
+msgid "Stop or resume YouTube checks and downloads"
+msgstr "Зупинити або відновити перевірки й завантаження YouTube"
+
+msgctxt "MainWindow"
+msgid "Fetch"
+msgstr "Отримати"
+
+msgctxt "MainWindow"
+msgid "Fetch loved tracks, then automatically check and download them from YouTube"
+msgstr "Отримати улюблені композиції, потім автоматично перевірити й завантажити їх із YouTube"
+
+msgctxt "MainWindow"
+msgid "Updated {artist} - {title}: {status}"
+msgstr "Оновлено {artist} - {title}: {status}"
+
+msgctxt "MainWindow"
+msgid "Not playing"
+msgstr "Не відтворюється"
+
+msgctxt "MainWindow"
+msgid "Artist"
+msgstr "Виконавець"
+
+msgctxt "MainWindow"
+msgid "About myLastFmPlayer"
+msgstr "Про myLastFmPlayer"
+
+msgctxt "MainWindow"
+msgid "myLastFmPlayer {version}"
+msgstr "myLastFmPlayer {version}"
+
+msgctxt "MainWindow"
+msgid "Author: Marcel Petrick <a href=\"mailto:mail@marcelpetrick.it\">mail@marcelpetrick.it</a>"
+msgstr "Автор: Marcel Petrick <a href=\"mailto:mail@marcelpetrick.it\">mail@marcelpetrick.it</a>"
+
+msgctxt "MainWindow"
+msgid "License: GNU GPLv3 or later."
+msgstr "Ліцензія: GNU GPLv3 або новіша."
+
+msgctxt "MainWindow"
+msgid "This application fetches a user's public loved tracks from Last.fm, keeps local metadata, resolves playable sources through yt-dlp, downloads the best available audio, and plays it locally."
+msgstr "Ця програма отримує публічні улюблені треки користувача з Last.fm, зберігає локальні метадані, знаходить джерела для відтворення через yt-dlp, завантажує найкращий доступний звук і відтворює його локально."
+
+msgctxt "MainWindow"
+msgid "It is intended as a practical Linux desktop helper for rebuilding a personal loved-track collection without manually searching every song."
+msgstr "Вона задумана як практичний помічник для робочого столу Linux, щоб відновити особисту колекцію улюблених треків без ручного пошуку кожної пісні."
+
+msgctxt "MainWindow"
+msgid "Optional Last.fm scrobbling can connect the local playback workflow back to the user's Last.fm account."
+msgstr "Необов'язковий скроблінг Last.fm може пов'язати локальне відтворення з обліковим записом користувача Last.fm."
+
+msgctxt "MainWindow"
+msgid "Open Source Licenses"
+msgstr "Ліцензії відкритого коду"
+
+msgctxt "MainWindow"
+msgid "myLastFmPlayer is GPLv3-or-later software and uses these open-source libraries and external tools:"
+msgstr "myLastFmPlayer є програмою за ліцензією GPLv3 або новішою та використовує ці бібліотеки відкритого коду й зовнішні інструменти:"
+
+msgctxt "MainWindow"
+msgid "Python Software Foundation License; runtime for the application."
+msgstr "Python Software Foundation License; середовище виконання програми."
+
+msgctxt "MainWindow"
+msgid "GNU GPL v3; Python bindings for the Qt desktop interface."
+msgstr "GNU GPL v3; прив'язки Python для настільного інтерфейсу Qt."
+
+msgctxt "MainWindow"
+msgid "GNU LGPL v3 / GPL v3; cross-platform UI toolkit."
+msgstr "GNU LGPL v3 / GPL v3; кросплатформний інструментарій інтерфейсу."
+
+msgctxt "MainWindow"
+msgid "Apache License 2.0; HTTP client for Last.fm API calls."
+msgstr "Apache License 2.0; HTTP-клієнт для викликів API Last.fm."
+
+msgctxt "MainWindow"
+msgid "Apache License 2.0; Last.fm scrobbling integration."
+msgstr "Apache License 2.0; інтеграція скроблінгу Last.fm."
+
+msgctxt "MainWindow"
+msgid "Unlicense; media lookup and download helper."
+msgstr "Unlicense; допоміжний інструмент для пошуку й завантаження медіа."
+
+msgctxt "MainWindow"
+msgid "LGPL/GPL family licenses depending on the installed build; audio conversion backend."
+msgstr "Родина ліцензій LGPL/GPL залежно від установленої збірки; бекенд перетворення аудіо."
+
+msgctxt "MainWindow"
+msgid "Development tools include {tools} under their respective open-source licenses."
+msgstr "Інструменти розробки включають {tools} за відповідними ліцензіями відкритого коду."
+
+msgctxt "MainWindow"
+msgid "This summary is informational; the complete license texts are provided by the installed projects and system packages."
+msgstr "Цей підсумок є інформаційним; повні тексти ліцензій надаються встановленими проєктами та системними пакетами."
+
+msgctxt "MainWindow"
+msgid "Play"
+msgstr "Відтворити"
+
+msgctxt "MainWindow"
+msgid "Resume playback"
+msgstr "Продовжити відтворення"
+
+msgctxt "MainWindow"
+msgid "Pause playback"
+msgstr "Призупинити відтворення"
+
+msgctxt "MainWindow"
+msgid "Fetch loved tracks"
+msgstr "Отримати улюблені треки"
+
+msgctxt "MainWindow"
+msgid "Preferences"
+msgstr "Налаштування"
+
+msgctxt "MainWindow"
+msgid "Open data folder in file manager"
+msgstr "Відкрити теку даних у файловому менеджері"
+
+msgctxt "MainWindow"
+msgid "Quit"
+msgstr "Вийти"
+
+msgctxt "MainWindow"
+msgid "Main"
+msgstr "Головна"
+
+msgctxt "MainWindow"
+msgid "Theme"
+msgstr "Тема"
+
+msgctxt "MainWindow"
+msgid "Light"
+msgstr "Світла"
+
+msgctxt "MainWindow"
+msgid "Dark"
+msgstr "Темна"
+
+msgctxt "MainWindow"
+msgid "Lilac"
+msgstr "Бузкова"
+
+msgctxt "MainWindow"
+msgid "Mint"
+msgstr "М'ятна"
+
+msgctxt "MainWindow"
+msgid "Language"
+msgstr "Мова"
+
+msgctxt "MainWindow"
+msgid "Help"
+msgstr "Довідка"
+
+msgctxt "MainWindow"
+msgid "Last.fm username"
+msgstr "Ім'я користувача Last.fm"
+
+msgctxt "MainWindow"
+msgid "Enter username"
+msgstr "Введіть ім'я користувача"
+
+msgctxt "MainWindow"
+msgid "Filter"
+msgstr "Фільтр"
+
+msgctxt "MainWindow"
+msgid "Artist, title, status, or error"
+msgstr "Виконавець, назва, стан або помилка"
+
+msgctxt "MainWindow"
+msgid "Filter tracks"
+msgstr "Фільтрувати композиції"
+
+msgctxt "MainWindow"
+msgid "Track library"
+msgstr "Бібліотека композицій"
+
+msgctxt "MainWindow"
+msgid "Reset"
+msgstr "Скинути"
+
+msgctxt "MainWindow"
+msgid "Enter your Last.fm username and press Fetch to load your loved tracks."
+msgstr "Введіть ім'я користувача Last.fm і натисніть «Отримати», щоб завантажити улюблені треки."
+
+msgctxt "MainWindow"
+msgid "Playback"
+msgstr "Відтворення"
+
+msgctxt "MainWindow"
+msgid "Now playing"
+msgstr "Зараз відтворюється"
+
+msgctxt "MainWindow"
+msgid "Next"
+msgstr "Далі"
+
+msgctxt "MainWindow"
+msgid "Volume"
+msgstr "Гучність"
+
+msgctxt "MainWindow"
+msgid "Mute"
+msgstr "Без звуку"
+
+msgctxt "MainWindow"
+msgid "Randomize"
+msgstr "У випадковому порядку"
+
+msgctxt "MainWindow"
+msgid "Open artist page on Last.fm"
+msgstr "Відкрити сторінку виконавця на Last.fm у приватному вікні"
+
+msgctxt "MainWindow"
+msgid "Artist image"
+msgstr "Зображення виконавця"
+
+msgctxt "MainWindow"
+msgid "Playback position"
+msgstr "Позиція відтворення"
+
+msgctxt "MainWindow"
+msgid "Last.fm discovery"
+msgstr "Пошук у Last.fm"
+
+msgctxt "MainWindow"
+msgid "YouTube checks"
+msgstr "Перевірки YouTube"
+
+msgctxt "MainWindow"
+msgid "Downloads"
+msgstr "Завантаження"
+
+msgctxt "MainWindow"
+msgid "Clear log"
+msgstr "Очистити журнал"
+
+msgctxt "MainWindow"
+msgid "Clear status updates and errors"
+msgstr "Очистити оновлення статусу та помилки"
+
+msgctxt "MainWindow"
+msgid "Status updates and errors will appear here."
+msgstr "Тут відображатимуться оновлення статусу та помилки."
+
+msgctxt "MainWindow"
+msgid "Status updates and errors"
+msgstr "Оновлення стану та помилки"
+
+msgctxt "MainWindow"
+msgid "Dependencies: yt-dlp, ffmpeg, and ffprobe not checked yet"
+msgstr "Залежності: yt-dlp, ffmpeg і ffprobe ще не перевірено"
+
+msgctxt "PreferencesDialog"
+msgid "None (disabled)"
+msgstr "Немає (вимкнено)"
+
+msgctxt "PreferencesDialog"
+msgid "Preferences"
+msgstr "Налаштування"
+
+msgctxt "PreferencesDialog"
+msgid "Last.fm Authentication"
+msgstr "Автентифікація Last.fm"
+
+msgctxt "PreferencesDialog"
+msgid "Authenticate with Last.fm"
+msgstr "Увійти через Last.fm"
+
+msgctxt "PreferencesDialog"
+msgid "I've authorized"
+msgstr "Я авторизувався"
+
+msgctxt "PreferencesDialog"
+msgid "Disconnect"
+msgstr "Від'єднати"
+
+msgctxt "PreferencesDialog"
+msgid "Scrobbling"
+msgstr "Скроблінг"
+
+msgctxt "PreferencesDialog"
+msgid "Enable scrobbling"
+msgstr "Увімкнути скроблінг"
+
+msgctxt "PreferencesDialog"
+msgid "Submits to Last.fm after 33% of each track has been played."
+msgstr "Надсилати на Last.fm після відтворення 33% кожного треку."
+
+msgctxt "PreferencesDialog"
+msgid "YouTube Downloads"
+msgstr "Завантаження YouTube"
+
+msgctxt "PreferencesDialog"
+msgid "Browser cookies:"
+msgstr "Cookie браузера:"
+
+msgctxt "PreferencesDialog"
+msgid "Parallel YouTube checks and downloads:"
+msgstr "Паралельні перевірки YouTube і завантаження:"
+
+msgctxt "PreferencesDialog"
+msgid "Select the browser whose YouTube login cookies yt-dlp should use. Required for age-restricted videos. You must be signed into YouTube in the selected browser. The parallel-work limit applies to new YouTube checks and downloads."
+msgstr "Виберіть браузер, чиї cookie входу в YouTube має використовувати yt-dlp. Це необхідно для відео з віковими обмеженнями. У вибраному браузері потрібно ввійти в YouTube. Обмеження паралельної роботи застосовується до нових перевірок YouTube і завантажень."
+
+msgctxt "PreferencesDialog"
+msgid "Privacy"
+msgstr "Конфіденційність"
+
+msgctxt "PreferencesDialog"
+msgid "Keep saved library and Last.fm session after quitting"
+msgstr "Зберігати бібліотеку та сеанс Last.fm після виходу"
+
+msgctxt "PreferencesDialog"
+msgid "When disabled, closing the app deletes saved track lists, lookup and download caches, and Last.fm authentication. Downloaded audio files remain."
+msgstr "Якщо вимкнено, під час закриття програми видаляються збережені списки композицій, кеші пошуку й завантажень та автентифікація Last.fm. Завантажені аудіофайли зберігаються."
+
+msgctxt "PreferencesDialog"
+msgid "⚠ API credentials not configured.\nSet LASTFM_API_KEY and LASTFM_API_SECRET environment variables."
+msgstr "⚠ Облікові дані API не налаштовано.\nЗадайте змінні середовища LASTFM_API_KEY і LASTFM_API_SECRET."
+
+msgctxt "PreferencesDialog"
+msgid "🟢 Connected as {username}"
+msgstr "🟢 Підключено як {username}"
+
+msgctxt "PreferencesDialog"
+msgid "🔵 Browser opened — authorize the app, then click «I've authorized»."
+msgstr "🔵 Браузер відкрито — авторизуйте застосунок, а потім натисніть «Я авторизувався»."
+
+msgctxt "PreferencesDialog"
+msgid "🔴 Not connected"
+msgstr "🔴 Не підключено"
+
+msgctxt "PreferencesDialog"
+msgid "Starting Last.fm authentication…"
+msgstr "Запуск автентифікації Last.fm…"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Could not start authentication. Check API credentials."
+msgstr "⚠ Не вдалося почати автентифікацію. Перевірте облікові дані API."
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Could not open the browser. Open this authorization link manually: {url}"
+msgstr "⚠ Не вдалося відкрити браузер. Відкрийте це посилання авторизації вручну: {url}"
+
+msgctxt "PreferencesDialog"
+msgid "Confirming Last.fm authorization…"
+msgstr "Підтвердження авторизації Last.fm…"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Authorization not confirmed yet. Authorize in the browser, then try again."
+msgstr "⚠ Авторизацію ще не підтверджено. Авторизуйтеся в браузері, а потім спробуйте ще раз."
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Last.fm authentication failed: {error}"
+msgstr "⚠ Помилка автентифікації Last.fm: {error}"
+
+msgctxt "TrackTableModel"
+msgid "Artist"
+msgstr "Виконавець"
+
+msgctxt "TrackTableModel"
+msgid "Title"
+msgstr "Назва"
+
+msgctxt "TrackTableModel"
+msgid "Loved at"
+msgstr "Уподобано"
+
+msgctxt "TrackTableModel"
+msgid "Status"
+msgstr "Статус"
+
+msgctxt "TrackTableModel"
+msgid "File"
+msgstr "Файл"
+
+msgctxt "TrackTableModel"
+msgid "{status}: {error}"
+msgstr "{status}: {error}"
+
+msgctxt "TrackTableModel"
+msgid "No matching YouTube result was found."
+msgstr "Не знайдено відповідного результату YouTube."
+
+msgctxt "TrackTableModel"
+msgid "Fetched"
+msgstr "Отримано"
+
+msgctxt "TrackTableModel"
+msgid "Queued"
+msgstr "У черзі"
+
+msgctxt "TrackTableModel"
+msgid "Searching"
+msgstr "Пошук"
+
+msgctxt "TrackTableModel"
+msgid "Lookup failed"
+msgstr "Помилка пошуку"
+
+msgctxt "TrackTableModel"
+msgid "Downloading"
+msgstr "Завантаження"
+
+msgctxt "TrackTableModel"
+msgid "Downloaded"
+msgstr "Завантажено"
+
+msgctxt "TrackTableModel"
+msgid "Failed"
+msgstr "Не вдалося"
+
+msgctxt "TrackTableModel"
+msgid "Not found"
+msgstr "Не знайдено"
+
+msgctxt "TrackTableModel"
+msgid "{bitrate} kbps"
+msgstr "{bitrate} кбіт/с"
+
+msgctxt "YouTubeResolver"
+msgid "Searching {done}/{total}: {artist} - {title}"
+msgstr "Пошук {done}/{total}: {artist} - {title}"
+
+msgctxt "YouTubeResolver"
+msgid "Resolved {done}/{total}: {artist} - {title}"
+msgstr "Знайдено {done}/{total}: {artist} - {title}"
+
+msgctxt "YouTubeResolver"
+msgid "No YouTube result {done}/{total}: {artist} - {title}"
+msgstr "Немає результату YouTube {done}/{total}: {artist} - {title}"

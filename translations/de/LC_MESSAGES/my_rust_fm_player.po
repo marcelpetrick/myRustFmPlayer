@@ -1,0 +1,960 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: de\n"
+
+msgctxt "ApplicationController"
+msgid "Re-checking {missing} not-found and {failed} failed tracks from the last run."
+msgstr "Erneute Prüfung von {missing} nicht gefundenen und {failed} fehlgeschlagenen Titeln aus dem letzten Lauf."
+
+msgctxt "ApplicationController"
+msgid "Stopping background work for {username}; completed items remain saved."
+msgstr "Hintergrundarbeit für {username} wird beendet; abgeschlossene Einträge bleiben gespeichert."
+
+msgctxt "ApplicationController"
+msgid "Loaded {count} cached tracks for {username}; skipped Last.fm fetch."
+msgstr "{count} gespeicherte Titel für {username} geladen; Last.fm-Abruf übersprungen."
+
+msgctxt "ApplicationController"
+msgid "Dependency check finished: {message}"
+msgstr "Abhängigkeitsprüfung abgeschlossen: {message}"
+
+msgctxt "ApplicationController"
+msgid "Could not open data folder: {error}"
+msgstr "Datenordner konnte nicht geöffnet werden: {error}"
+
+msgctxt "ApplicationController"
+msgid "Opened data folder: {path}"
+msgstr "Datenordner geöffnet: {path}"
+
+msgctxt "ApplicationController"
+msgid "Could not open data folder: {path}"
+msgstr "Datenordner konnte nicht geöffnet werden: {path}"
+
+msgctxt "ApplicationController"
+msgid "Could not open artist page: {url}"
+msgstr "Künstlerseite konnte nicht geöffnet werden: {url}"
+
+msgctxt "ApplicationController"
+msgid "Last.fm scrobbling is disabled because {api_key_env}/{api_secret_env} are not configured and no bundled credentials are available."
+msgstr "Last.fm-Scrobbling ist deaktiviert, da {api_key_env}/{api_secret_env} nicht konfiguriert sind und keine mitgelieferten Zugangsdaten verfügbar sind."
+
+msgctxt "ApplicationController"
+msgid "Loaded Last.fm scrobbling settings; stored session key is {state}."
+msgstr "Last.fm-Scrobbling-Einstellungen geladen; der gespeicherte Sitzungsschlüssel ist {state}."
+
+msgctxt "ApplicationController"
+msgid "present"
+msgstr "vorhanden"
+
+msgctxt "ApplicationController"
+msgid "missing"
+msgstr "fehlt"
+
+msgctxt "ApplicationController"
+msgid "Connected Last.fm scrobbling as {username}."
+msgstr "Mit Last.fm verbunden; Scrobbling läuft als {username}."
+
+msgctxt "ApplicationController"
+msgid "Stored Last.fm session key could not be verified; scrobbling remains disconnected."
+msgstr "Der gespeicherte Last.fm-Sitzungsschlüssel konnte nicht überprüft werden; Scrobbling bleibt nicht verbunden."
+
+msgctxt "ApplicationController"
+msgid "Opening preferences."
+msgstr "Einstellungen werden geöffnet."
+
+msgctxt "ApplicationController"
+msgid "Preferences closed; no Last.fm scrobbling service is active."
+msgstr "Einstellungen geschlossen; es ist kein Last.fm-Scrobbling-Dienst aktiv."
+
+msgctxt "ApplicationController"
+msgid "Saved Last.fm scrobbling preferences for {username}."
+msgstr "Last.fm-Scrobbling-Einstellungen für {username} gespeichert."
+
+msgctxt "ApplicationController"
+msgid "no user"
+msgstr "kein Benutzer"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before fetching tracks."
+msgstr "Geben Sie einen Last.fm-Benutzernamen ein, bevor Sie Titel abrufen."
+
+msgctxt "ApplicationController"
+msgid "Background work is already running for {username}."
+msgstr "Für {username} läuft bereits Hintergrundarbeit."
+
+msgctxt "ApplicationController"
+msgid "Found {count} cached tracks for {username}; checking Last.fm before using them."
+msgstr "{count} gespeicherte Titel für {username} gefunden; Last.fm wird vor der Verwendung geprüft."
+
+msgctxt "ApplicationController"
+msgid "Starting fetch"
+msgstr "Abruf wird gestartet"
+
+msgctxt "ApplicationController"
+msgid "Loaded cached tracks"
+msgstr "Zwischengespeicherte Titel geladen"
+
+msgctxt "ApplicationController"
+msgid "Could not verify Last.fm loved-track count for {username}; using {count} cached tracks: {error}"
+msgstr "Die Anzahl der favorisierten Last.fm-Titel für {username} konnte nicht überprüft werden. {count} gespeicherte Titel werden verwendet: {error}"
+
+msgctxt "ApplicationController"
+msgid "Could not reach Last.fm for {username}: {error}"
+msgstr "Last.fm für {username} nicht erreichbar: {error}"
+
+msgctxt "ApplicationController"
+msgid "Could not read Last.fm loved-track count for {username}; fetching fresh data instead of trusting {count} cached tracks."
+msgstr "Die Anzahl der favorisierten Last.fm-Titel für {username} konnte nicht gelesen werden. Es werden neue Daten abgerufen, statt {count} gespeicherte Titel zu verwenden."
+
+msgctxt "ApplicationController"
+msgid "Last.fm reports {online_count} loved tracks for {username}; cached track count matches."
+msgstr "Last.fm meldet {online_count} favorisierte Titel für {username}; die Anzahl der gespeicherten Titel stimmt überein."
+
+msgctxt "ApplicationController"
+msgid "Last.fm reports {online_count} loved tracks for {username}, but the cache has {cached_count}; fetching fresh data."
+msgstr "Last.fm meldet {online_count} favorisierte Titel für {username}, aber der Cache enthält {cached_count} Titel; neue Daten werden abgerufen."
+
+msgctxt "ApplicationController"
+msgid "Starting fresh Last.fm fetch for {username}; {count} tracks expected."
+msgstr "Neuer Last.fm-Abruf für {username} wird gestartet; {count} Titel erwartet."
+
+msgctxt "ApplicationController"
+msgid "Starting fresh Last.fm fetch for {username}."
+msgstr "Neuer Last.fm-Abruf für {username} wird gestartet."
+
+msgctxt "ApplicationController"
+msgid "Fetch resumed."
+msgstr "Der Abruf wurde fortgesetzt."
+
+msgctxt "ApplicationController"
+msgid "Fetch paused."
+msgstr "Abruf pausiert."
+
+msgctxt "ApplicationController"
+msgid "Stopping fetch."
+msgstr "Abruf wird gestoppt."
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before resolving tracks."
+msgstr "Geben Sie einen Last.fm-Benutzernamen ein, bevor Sie Titel ermitteln."
+
+msgctxt "ApplicationController"
+msgid "Starting YouTube lookup for {username}; priority={priority}, limit={limit}."
+msgstr "YouTube-Ermittlung für {username} wird gestartet; Priorität={priority}, Limit={limit}."
+
+msgctxt "ApplicationController"
+msgid "none"
+msgstr "keine"
+
+msgctxt "ApplicationController"
+msgid "all"
+msgstr "alle"
+
+msgctxt "ApplicationController"
+msgid "Starting YouTube lookup"
+msgstr "YouTube-Ermittlung wird gestartet"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before downloading tracks."
+msgstr "Geben Sie einen Last.fm-Benutzernamen ein, bevor Sie Titel herunterladen."
+
+msgctxt "ApplicationController"
+msgid "Starting downloads for {username}; concurrency={concurrency}, priority={priority}, limit={limit}."
+msgstr "Downloads für {username} werden gestartet; parallele Downloads={concurrency}, Priorität={priority}, Limit={limit}."
+
+msgctxt "ApplicationController"
+msgid "Starting downloads"
+msgstr "Downloads starten"
+
+msgctxt "ApplicationController"
+msgid "Select a downloaded track before playing."
+msgstr "Wählen Sie vor der Wiedergabe einen heruntergeladenen Titel aus."
+
+msgctxt "ApplicationController"
+msgid "Playback resumed."
+msgstr "Die Wiedergabe wurde fortgesetzt."
+
+msgctxt "ApplicationController"
+msgid "Playback paused."
+msgstr "Wiedergabe pausiert."
+
+msgctxt "ApplicationController"
+msgid "No track is currently playing."
+msgstr "Derzeit wird kein Titel abgespielt."
+
+msgctxt "ApplicationController"
+msgid "Playback stopped."
+msgstr "Die Wiedergabe wurde gestoppt."
+
+msgctxt "ApplicationController"
+msgid "Seeked playback to {seconds} seconds."
+msgstr "Wiedergabe auf {seconds} Sekunden gesprungen."
+
+msgctxt "ApplicationController"
+msgid "Fetch for {username} returned invalid track data."
+msgstr "Der Abruf für {username} hat ungültige Titeldaten zurückgegeben."
+
+msgctxt "ApplicationController"
+msgid "Fetched and stored {count} tracks for {username}."
+msgstr "{count} Titel für {username} abgerufen und gespeichert."
+
+msgctxt "ApplicationController"
+msgid "Stopped fetch for {username} returned invalid data."
+msgstr "Der Abruf für {username} wurde gestoppt und lieferte ungültige Daten."
+
+msgctxt "ApplicationController"
+msgid "Stopped fetch for {username} after {count} tracks."
+msgstr "Der Abruf für {username} wurde nach {count} Titeln gestoppt."
+
+msgctxt "ApplicationController"
+msgid "Fetch for {username} returned invalid partial data."
+msgstr "Der Abruf für {username} hat ungültige Teildaten zurückgegeben."
+
+msgctxt "ApplicationController"
+msgid "Fetch progress for {username}: {count} tracks are visible now."
+msgstr "Abruffortschritt für {username}: {count} Titel sind jetzt sichtbar."
+
+msgctxt "ApplicationController"
+msgid "Fetched {count} tracks for {username}"
+msgstr "{count} Titel für {username} abgerufen"
+
+msgctxt "ApplicationController"
+msgid "Workflow for {username} returned an invalid track update."
+msgstr "Der Ablauf für {username} hat eine ungültige Titelaktualisierung zurückgegeben."
+
+msgctxt "ApplicationController"
+msgid "Track update from {username}: {artist} - {title} is now {status}."
+msgstr "Titelaktualisierung von {username}: {artist} – {title} hat jetzt den Status {status}."
+
+msgctxt "ApplicationController"
+msgid "Lookup for {username} returned invalid track data."
+msgstr "Die YouTube-Ermittlung für {username} hat ungültige Titeldaten zurückgegeben."
+
+msgctxt "ApplicationController"
+msgid "YouTube work stopped; completed items remain saved."
+msgstr "YouTube-Arbeit wurde gestoppt; abgeschlossene Einträge bleiben gespeichert."
+
+msgctxt "ApplicationController"
+msgid "Resolved YouTube URLs for {resolved_count}/{count} tracks; {not_found_count} were not found."
+msgstr "YouTube-URLs für {resolved_count}/{count} Titel ermittelt; {not_found_count} wurden nicht gefunden."
+
+msgctxt "ApplicationController"
+msgid "No queued tracks are ready for download."
+msgstr "Keine Titel in der Warteschlange sind zum Download bereit."
+
+msgctxt "ApplicationController"
+msgid "Download for {username} returned invalid track data."
+msgstr "Der Download für {username} hat ungültige Titeldaten zurückgegeben."
+
+msgctxt "ApplicationController"
+msgid "Download run for {username} finished: {downloaded_count}/{count} tracks downloaded, {failed_count} failed."
+msgstr "Downloadlauf für {username} abgeschlossen: {downloaded_count}/{count} Titel heruntergeladen, {failed_count} fehlgeschlagen."
+
+msgctxt "ApplicationController"
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgctxt "ApplicationController"
+msgid "Updating Last.fm now-playing for {artist} - {title}."
+msgstr "Last.fm-Wiedergabestatus für {artist} – {title} wird aktualisiert."
+
+msgctxt "ApplicationController"
+msgid "Playing {artist} - {title}."
+msgstr "{artist} – {title} wird abgespielt."
+
+msgctxt "ApplicationController"
+msgid "Last.fm returned invalid artist image data."
+msgstr "Last.fm hat ungültige Künstlerbild-Daten zurückgegeben."
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before preparing playback."
+msgstr "Geben Sie einen Last.fm-Benutzernamen ein, bevor Sie die Wiedergabe vorbereiten."
+
+msgctxt "ApplicationController"
+msgid "Preparing {artist} - {title} for playback."
+msgstr "{artist} – {title} wird für die Wiedergabe vorbereitet."
+
+msgctxt "ApplicationController"
+msgid "Starting automatic YouTube lookup for {count} fetched tracks."
+msgstr "Automatische YouTube-Ermittlung für {count} abgerufene Titel wird gestartet."
+
+msgctxt "ApplicationController"
+msgid "Stopping YouTube checks and downloads; completed items remain saved."
+msgstr "YouTube-Prüfungen und -Downloads werden beendet; abgeschlossene Einträge bleiben gespeichert."
+
+msgctxt "ApplicationController"
+msgid "Resuming YouTube work."
+msgstr "YouTube-Arbeit wird fortgesetzt."
+
+msgctxt "ApplicationController"
+msgid "No YouTube work remains to resume."
+msgstr "Es gibt keine YouTube-Arbeit mehr zum Fortsetzen."
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before retrying a track."
+msgstr "Geben Sie einen Last.fm-Benutzernamen ein, bevor Sie einen Titel erneut versuchen."
+
+msgctxt "ApplicationController"
+msgid "Retrying YouTube check for {artist} - {title}."
+msgstr "Die YouTube-Prüfung für {artist} – {title} wird erneut versucht."
+
+msgctxt "ApplicationController"
+msgid "Retrying download for {artist} - {title}."
+msgstr "Download für {artist} – {title} wird erneut versucht."
+
+msgctxt "ApplicationController"
+msgid "Connect to Last.fm in Preferences to unlove tracks."
+msgstr "Verbinden Sie sich in den Einstellungen mit Last.fm, um Titel nicht mehr zu lieben."
+
+msgctxt "ApplicationController"
+msgid "Only your own loved tracks can be unloved (connected as {account})."
+msgstr "Nur Ihre eigenen Lieblingstitel können entfernt werden (verbunden als {account})."
+
+msgctxt "ApplicationController"
+msgid "Another unlove is still being sent to Last.fm."
+msgstr "Ein anderes Entfernen aus den Lieblingstiteln wird noch an Last.fm gesendet."
+
+msgctxt "ApplicationController"
+msgid "Wait until fetching and YouTube work have finished, or stop them."
+msgstr "Warten Sie, bis Abruf und YouTube-Arbeit abgeschlossen sind, oder stoppen Sie sie."
+
+msgctxt "ApplicationController"
+msgid "Unloving {artist} - {title} on Last.fm."
+msgstr "{artist} - {title} wird auf Last.fm aus den Lieblingstiteln entfernt."
+
+msgctxt "ApplicationController"
+msgid "Unloved {artist} - {title} on Last.fm."
+msgstr "{artist} - {title} wurde auf Last.fm aus den Lieblingstiteln entfernt."
+
+msgctxt "ApplicationController"
+msgid "Could not unlove {artist} - {title} on Last.fm: {error}"
+msgstr "{artist} - {title} konnte auf Last.fm nicht aus den Lieblingstiteln entfernt werden: {error}"
+
+msgctxt "ApplicationController"
+msgid "Starting automatic download queue for resolved tracks."
+msgstr "Automatische Download-Warteschlange für ermittelte Titel wird gestartet."
+
+msgctxt "ApplicationController"
+msgid "Starting priority download for selected track."
+msgstr "Prioritäts-Download für den ausgewählten Titel wird gestartet."
+
+msgctxt "ApplicationController"
+msgid "Submitting Last.fm scrobble for {artist} - {title}."
+msgstr "Last.fm-Scrobble für {artist} – {title} wird gesendet."
+
+msgctxt "ApplicationController"
+msgid "Finished playback for {artist} - {title}."
+msgstr "Wiedergabe für {artist} – {title} abgeschlossen."
+
+msgctxt "ApplicationController"
+msgid "Playback finished."
+msgstr "Wiedergabe beendet."
+
+msgctxt "ApplicationController"
+msgid "Continuing with random track: {artist} - {title}."
+msgstr "Weiter mit zufälligem Titel: {artist} – {title}."
+
+msgctxt "ApplicationController"
+msgid "Continuing with next track: {artist} - {title}."
+msgstr "Weiter mit dem nächsten Titel: {artist} – {title}."
+
+msgctxt "ApplicationController"
+msgid "All background work is finished; controls are enabled again."
+msgstr "Alle Hintergrundarbeiten sind abgeschlossen; die Bedienelemente sind wieder aktiviert."
+
+msgctxt "DependencyCheckResult"
+msgid "Dependencies installed: {tools}"
+msgstr "Installierte Abhängigkeiten: {tools}"
+
+msgctxt "DependencyCheckResult"
+msgid "Missing dependencies: {tools}"
+msgstr "Fehlende Abhängigkeiten: {tools}"
+
+msgctxt "DownloadManager"
+msgid "Queued {count} downloads"
+msgstr "{count} Downloads in der Warteschlange"
+
+msgctxt "DownloadManager"
+msgid "Downloaded {done}/{total} tracks"
+msgstr "{done}/{total} Titel heruntergeladen"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Looking up Last.fm user {username}"
+msgstr "Suche nach Last.fm-Benutzer {username}"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Stopped fetch after {count} tracks"
+msgstr "Der Abruf wurde nach {count} Titeln gestoppt"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Fetched {count} tracks"
+msgstr "{count} Titel abgerufen"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Found Last.fm user {username}"
+msgstr "Last.fm-Benutzer {username} gefunden"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Fetched {count} tracks"
+msgstr "{count} Titel abgerufen"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Fetched {done}/{total} tracks"
+msgstr "{done}/{total} Titel abgerufen"
+
+msgctxt "LookupTracksWorker"
+msgid "Resolving YouTube URLs for {username}"
+msgstr "YouTube-URLs für {username} werden ermittelt"
+
+msgctxt "LookupTracksWorker"
+msgid "YouTube lookup stopped"
+msgstr "YouTube-Suche gestoppt"
+
+msgctxt "LookupTracksWorker"
+msgid "Resolved {count} tracks"
+msgstr "{count} Titel ermittelt"
+
+msgctxt "MainWindow"
+msgid "Ready"
+msgstr "Bereit"
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm…"
+msgstr "Auf Last.fm nicht mehr lieben…"
+
+msgctxt "MainWindow"
+msgid "Remove this track from your loved tracks on Last.fm"
+msgstr "Diesen Titel auf Last.fm aus Ihren Lieblingstiteln entfernen"
+
+msgctxt "MainWindow"
+msgid "Connect to Last.fm in Preferences to unlove tracks"
+msgstr "Verbinden Sie sich in den Einstellungen mit Last.fm, um Titel nicht mehr zu lieben"
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm?"
+msgstr "Auf Last.fm nicht mehr lieben?"
+
+msgctxt "MainWindow"
+msgid "Loved on: {loved_at}"
+msgstr "Geliebt am: {loved_at}"
+
+msgctxt "MainWindow"
+msgid "This WRITES TO YOUR LAST.FM ACCOUNT ({account}).\n\n\"{artist} – {title}\" will be removed from your loved tracks on last.fm."
+msgstr "Dies SCHREIBT IN IHR LAST.FM-KONTO ({account}).\n\n\"{artist} – {title}\" wird auf last.fm aus Ihren Lieblingstiteln entfernt."
+
+msgctxt "MainWindow"
+msgid "The change is sent to last.fm immediately. It cannot be undone in myLastFmPlayer; you would have to love the track again on last.fm."
+msgstr "Die Änderung wird sofort an last.fm gesendet. Sie kann in myLastFmPlayer nicht rückgängig gemacht werden; Sie müssten den Titel auf last.fm erneut lieben."
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm"
+msgstr "Auf Last.fm nicht mehr lieben"
+
+msgctxt "MainWindow"
+msgid "Retry"
+msgstr "Erneut versuchen"
+
+msgctxt "MainWindow"
+msgid "Select a failed track to retry"
+msgstr "Wählen Sie einen fehlgeschlagenen Titel für einen erneuten Versuch aus"
+
+msgctxt "MainWindow"
+msgid "Retry YouTube Check"
+msgstr "YouTube-Prüfung erneut versuchen"
+
+msgctxt "MainWindow"
+msgid "Search YouTube again for the selected track"
+msgstr "Erneut auf YouTube nach dem ausgewählten Titel suchen"
+
+msgctxt "MainWindow"
+msgid "Retry Download"
+msgstr "Download erneut versuchen"
+
+msgctxt "MainWindow"
+msgid "Download the selected YouTube result again"
+msgstr "Das ausgewählte YouTube-Ergebnis erneut herunterladen"
+
+msgctxt "MainWindow"
+msgid "Idle"
+msgstr "Leerlauf"
+
+msgctxt "MainWindow"
+msgid "Loaded {count} tracks"
+msgstr "{count} Titel geladen"
+
+msgctxt "MainWindow"
+msgid "Playlist: {count} titles"
+msgstr "Playlist: {count} Titel"
+
+msgctxt "MainWindow"
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgctxt "MainWindow"
+msgid "Pause"
+msgstr "Pause"
+
+msgctxt "MainWindow"
+msgid "Stop"
+msgstr "Stoppen"
+
+msgctxt "MainWindow"
+msgid "Resume the paused Last.fm fetch"
+msgstr "Angehaltenen Last.fm-Abruf fortsetzen"
+
+msgctxt "MainWindow"
+msgid "Pause the active Last.fm fetch"
+msgstr "Aktiven Last.fm-Abruf pausieren"
+
+msgctxt "MainWindow"
+msgid "Stop the active Last.fm fetch"
+msgstr "Aktiven Last.fm-Abruf stoppen"
+
+msgctxt "MainWindow"
+msgid "Stopping YouTube…"
+msgstr "YouTube wird beendet…"
+
+msgctxt "MainWindow"
+msgid "Resume YouTube"
+msgstr "YouTube fortsetzen"
+
+msgctxt "MainWindow"
+msgid "Stop YouTube"
+msgstr "YouTube stoppen"
+
+msgctxt "MainWindow"
+msgid "Stop or resume YouTube checks and downloads"
+msgstr "YouTube-Prüfungen und -Downloads stoppen oder fortsetzen"
+
+msgctxt "MainWindow"
+msgid "Fetch"
+msgstr "Abrufen"
+
+msgctxt "MainWindow"
+msgid "Fetch loved tracks, then automatically check and download them from YouTube"
+msgstr "Lieblingstitel abrufen, anschließend automatisch auf YouTube prüfen und herunterladen"
+
+msgctxt "MainWindow"
+msgid "Updated {artist} - {title}: {status}"
+msgstr "{artist} – {title} aktualisiert: {status}"
+
+msgctxt "MainWindow"
+msgid "Not playing"
+msgstr "Es läuft nichts"
+
+msgctxt "MainWindow"
+msgid "Artist"
+msgstr "Künstler"
+
+msgctxt "MainWindow"
+msgid "About myLastFmPlayer"
+msgstr "Über myLastFmPlayer"
+
+msgctxt "MainWindow"
+msgid "myLastFmPlayer {version}"
+msgstr "myLastFmPlayer {version}"
+
+msgctxt "MainWindow"
+msgid "Author: Marcel Petrick <a href=\"mailto:mail@marcelpetrick.it\">mail@marcelpetrick.it</a>"
+msgstr "Autor: Marcel Petrick <a href=\"mailto:mail@marcelpetrick.it\">mail@marcelpetrick.it</a>"
+
+msgctxt "MainWindow"
+msgid "License: GNU GPLv3 or later."
+msgstr "Lizenz: GNU GPLv3 oder neuer."
+
+msgctxt "MainWindow"
+msgid "This application fetches a user's public loved tracks from Last.fm, keeps local metadata, resolves playable sources through yt-dlp, downloads the best available audio, and plays it locally."
+msgstr "Diese Anwendung lädt die öffentlichen favorisierten Titel eines Benutzers von Last.fm, speichert lokale Metadaten, ermittelt abspielbare Quellen über yt-dlp, lädt die beste verfügbare Audiospur herunter und spielt sie lokal ab."
+
+msgctxt "MainWindow"
+msgid "It is intended as a practical Linux desktop helper for rebuilding a personal loved-track collection without manually searching every song."
+msgstr "Sie ist als praktischer Linux-Desktophelfer gedacht, um eine persönliche Sammlung favorisierter Titel wiederaufzubauen, ohne jeden Song manuell zu suchen."
+
+msgctxt "MainWindow"
+msgid "Optional Last.fm scrobbling can connect the local playback workflow back to the user's Last.fm account."
+msgstr "Optionales Last.fm-Scrobbling kann den lokalen Wiedergabeablauf wieder mit dem Last.fm-Konto des Benutzers verbinden."
+
+msgctxt "MainWindow"
+msgid "Open Source Licenses"
+msgstr "Open-Source-Lizenzen"
+
+msgctxt "MainWindow"
+msgid "myLastFmPlayer is GPLv3-or-later software and uses these open-source libraries and external tools:"
+msgstr "myLastFmPlayer ist Software unter GPLv3 oder neuer und verwendet diese Open-Source-Bibliotheken und externen Werkzeuge:"
+
+msgctxt "MainWindow"
+msgid "Python Software Foundation License; runtime for the application."
+msgstr "Python Software Foundation License; Laufzeitumgebung für die Anwendung."
+
+msgctxt "MainWindow"
+msgid "GNU GPL v3; Python bindings for the Qt desktop interface."
+msgstr "GNU GPL v3; Python-Bindings für die Qt-Desktopoberfläche."
+
+msgctxt "MainWindow"
+msgid "GNU LGPL v3 / GPL v3; cross-platform UI toolkit."
+msgstr "GNU LGPL v3 / GPL v3; plattformübergreifendes UI-Toolkit."
+
+msgctxt "MainWindow"
+msgid "Apache License 2.0; HTTP client for Last.fm API calls."
+msgstr "Apache License 2.0; HTTP-Client für Last.fm-API-Aufrufe."
+
+msgctxt "MainWindow"
+msgid "Apache License 2.0; Last.fm scrobbling integration."
+msgstr "Apache License 2.0; Last.fm-Scrobbling-Integration."
+
+msgctxt "MainWindow"
+msgid "Unlicense; media lookup and download helper."
+msgstr "Unlicense; Helfer für Mediensuche und Download."
+
+msgctxt "MainWindow"
+msgid "LGPL/GPL family licenses depending on the installed build; audio conversion backend."
+msgstr "LGPL/GPL-Lizenzfamilie je nach installierter Version; Backend für Audiokonvertierung."
+
+msgctxt "MainWindow"
+msgid "Development tools include {tools} under their respective open-source licenses."
+msgstr "Zu den Entwicklungswerkzeugen gehören {tools} unter ihren jeweiligen Open-Source-Lizenzen."
+
+msgctxt "MainWindow"
+msgid "This summary is informational; the complete license texts are provided by the installed projects and system packages."
+msgstr "Diese Zusammenfassung dient zur Information; die vollständigen Lizenztexte werden von den installierten Projekten und Systempaketen bereitgestellt."
+
+msgctxt "MainWindow"
+msgid "Play"
+msgstr "Abspielen"
+
+msgctxt "MainWindow"
+msgid "Resume playback"
+msgstr "Wiedergabe fortsetzen"
+
+msgctxt "MainWindow"
+msgid "Pause playback"
+msgstr "Wiedergabe pausieren"
+
+msgctxt "MainWindow"
+msgid "Fetch loved tracks"
+msgstr "Favorisierte Titel abrufen"
+
+msgctxt "MainWindow"
+msgid "Preferences"
+msgstr "Einstellungen"
+
+msgctxt "MainWindow"
+msgid "Open data folder in file manager"
+msgstr "Datenordner im Dateimanager öffnen"
+
+msgctxt "MainWindow"
+msgid "Quit"
+msgstr "Beenden"
+
+msgctxt "MainWindow"
+msgid "Main"
+msgstr "Hauptmenü"
+
+msgctxt "MainWindow"
+msgid "Theme"
+msgstr "Thema"
+
+msgctxt "MainWindow"
+msgid "Light"
+msgstr "Hell"
+
+msgctxt "MainWindow"
+msgid "Dark"
+msgstr "Dunkel"
+
+msgctxt "MainWindow"
+msgid "Lilac"
+msgstr "Lila"
+
+msgctxt "MainWindow"
+msgid "Mint"
+msgstr "Minze"
+
+msgctxt "MainWindow"
+msgid "Language"
+msgstr "Sprache"
+
+msgctxt "MainWindow"
+msgid "Help"
+msgstr "Hilfe"
+
+msgctxt "MainWindow"
+msgid "Last.fm username"
+msgstr "Last.fm-Benutzername"
+
+msgctxt "MainWindow"
+msgid "Enter username"
+msgstr "Benutzernamen eingeben"
+
+msgctxt "MainWindow"
+msgid "Filter"
+msgstr "Filter"
+
+msgctxt "MainWindow"
+msgid "Artist, title, status, or error"
+msgstr "Künstler, Titel, Status oder Fehler"
+
+msgctxt "MainWindow"
+msgid "Filter tracks"
+msgstr "Titel filtern"
+
+msgctxt "MainWindow"
+msgid "Track library"
+msgstr "Titelbibliothek"
+
+msgctxt "MainWindow"
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgctxt "MainWindow"
+msgid "Enter your Last.fm username and press Fetch to load your loved tracks."
+msgstr "Geben Sie Ihren Last.fm-Benutzernamen ein und klicken Sie auf «Abrufen», um Ihre favorisierten Titel zu laden."
+
+msgctxt "MainWindow"
+msgid "Playback"
+msgstr "Wiedergabe"
+
+msgctxt "MainWindow"
+msgid "Now playing"
+msgstr "Aktuelle Wiedergabe"
+
+msgctxt "MainWindow"
+msgid "Next"
+msgstr "Weiter"
+
+msgctxt "MainWindow"
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgctxt "MainWindow"
+msgid "Mute"
+msgstr "Stumm"
+
+msgctxt "MainWindow"
+msgid "Randomize"
+msgstr "Zufallswiedergabe"
+
+msgctxt "MainWindow"
+msgid "Open artist page on Last.fm"
+msgstr "Künstlerseite auf Last.fm im privaten Fenster öffnen"
+
+msgctxt "MainWindow"
+msgid "Artist image"
+msgstr "Künstlerbild"
+
+msgctxt "MainWindow"
+msgid "Playback position"
+msgstr "Wiedergabeposition"
+
+msgctxt "MainWindow"
+msgid "Last.fm discovery"
+msgstr "Last.fm-Ermittlung"
+
+msgctxt "MainWindow"
+msgid "YouTube checks"
+msgstr "YouTube-Prüfungen"
+
+msgctxt "MainWindow"
+msgid "Downloads"
+msgstr "Downloads"
+
+msgctxt "MainWindow"
+msgid "Clear log"
+msgstr "Protokoll löschen"
+
+msgctxt "MainWindow"
+msgid "Clear status updates and errors"
+msgstr "Statusmeldungen und Fehler löschen"
+
+msgctxt "MainWindow"
+msgid "Status updates and errors will appear here."
+msgstr "Statusmeldungen und Fehler werden hier angezeigt."
+
+msgctxt "MainWindow"
+msgid "Status updates and errors"
+msgstr "Statusaktualisierungen und Fehler"
+
+msgctxt "MainWindow"
+msgid "Dependencies: yt-dlp, ffmpeg, and ffprobe not checked yet"
+msgstr "Abhängigkeiten: yt-dlp, ffmpeg und ffprobe noch nicht überprüft"
+
+msgctxt "PreferencesDialog"
+msgid "None (disabled)"
+msgstr "Keine (deaktiviert)"
+
+msgctxt "PreferencesDialog"
+msgid "Preferences"
+msgstr "Einstellungen"
+
+msgctxt "PreferencesDialog"
+msgid "Last.fm Authentication"
+msgstr "Last.fm-Authentifizierung"
+
+msgctxt "PreferencesDialog"
+msgid "Authenticate with Last.fm"
+msgstr "Mit Last.fm authentifizieren"
+
+msgctxt "PreferencesDialog"
+msgid "I've authorized"
+msgstr "Ich habe autorisiert"
+
+msgctxt "PreferencesDialog"
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgctxt "PreferencesDialog"
+msgid "Scrobbling"
+msgstr "Scrobbeln"
+
+msgctxt "PreferencesDialog"
+msgid "Enable scrobbling"
+msgstr "Scrobbeln aktivieren"
+
+msgctxt "PreferencesDialog"
+msgid "Submits to Last.fm after 33% of each track has been played."
+msgstr "Übermittelt an Last.fm, nachdem 33 % jedes Titels abgespielt wurden."
+
+msgctxt "PreferencesDialog"
+msgid "YouTube Downloads"
+msgstr "YouTube-Downloads"
+
+msgctxt "PreferencesDialog"
+msgid "Browser cookies:"
+msgstr "Browser-Cookies:"
+
+msgctxt "PreferencesDialog"
+msgid "Parallel YouTube checks and downloads:"
+msgstr "Parallele YouTube-Prüfungen und Downloads:"
+
+msgctxt "PreferencesDialog"
+msgid "Select the browser whose YouTube login cookies yt-dlp should use. Required for age-restricted videos. You must be signed into YouTube in the selected browser. The parallel-work limit applies to new YouTube checks and downloads."
+msgstr "Wählen Sie den Browser aus, dessen YouTube-Anmelde-Cookies yt-dlp verwenden soll. Dies ist für altersbeschränkte Videos erforderlich. Sie müssen im ausgewählten Browser bei YouTube angemeldet sein. Das Limit für parallele Arbeit gilt für neue YouTube-Prüfungen und Downloads."
+
+msgctxt "PreferencesDialog"
+msgid "Privacy"
+msgstr "Datenschutz"
+
+msgctxt "PreferencesDialog"
+msgid "Keep saved library and Last.fm session after quitting"
+msgstr "Gespeicherte Bibliothek und Last.fm-Sitzung nach dem Beenden behalten"
+
+msgctxt "PreferencesDialog"
+msgid "When disabled, closing the app deletes saved track lists, lookup and download caches, and Last.fm authentication. Downloaded audio files remain."
+msgstr "Wenn deaktiviert, löscht das Schließen der App gespeicherte Titellisten, Such- und Download-Zwischenspeicher sowie die Last.fm-Anmeldung. Heruntergeladene Audiodateien bleiben erhalten."
+
+msgctxt "PreferencesDialog"
+msgid "⚠ API credentials not configured.\nSet LASTFM_API_KEY and LASTFM_API_SECRET environment variables."
+msgstr "⚠ API-Anmeldeinformationen nicht konfiguriert. \nLegen Sie die Umgebungsvariablen LASTFM_API_KEY und LASTFM_API_SECRET fest."
+
+msgctxt "PreferencesDialog"
+msgid "🟢 Connected as {username}"
+msgstr "🟢 Verbunden als {username}"
+
+msgctxt "PreferencesDialog"
+msgid "🔵 Browser opened — authorize the app, then click «I've authorized»."
+msgstr "🔵 Browser geöffnet – Autorisieren Sie die App und klicken Sie dann auf „Ich habe autorisiert“."
+
+msgctxt "PreferencesDialog"
+msgid "🔴 Not connected"
+msgstr "🔴 Nicht verbunden"
+
+msgctxt "PreferencesDialog"
+msgid "Starting Last.fm authentication…"
+msgstr "Last.fm-Authentifizierung wird gestartet…"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Could not start authentication. Check API credentials."
+msgstr "⚠ Die Authentifizierung konnte nicht gestartet werden. Überprüfen Sie die API-Anmeldeinformationen."
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Could not open the browser. Open this authorization link manually: {url}"
+msgstr "⚠ Der Browser konnte nicht geöffnet werden. Öffnen Sie diesen Autorisierungslink manuell: {url}"
+
+msgctxt "PreferencesDialog"
+msgid "Confirming Last.fm authorization…"
+msgstr "Last.fm-Autorisierung wird bestätigt…"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Authorization not confirmed yet. Authorize in the browser, then try again."
+msgstr "⚠ Autorisierung noch nicht bestätigt. Autorisieren Sie im Browser und versuchen Sie es dann erneut."
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Last.fm authentication failed: {error}"
+msgstr "⚠ Last.fm-Authentifizierung fehlgeschlagen: {error}"
+
+msgctxt "TrackTableModel"
+msgid "Artist"
+msgstr "Künstler"
+
+msgctxt "TrackTableModel"
+msgid "Title"
+msgstr "Titel"
+
+msgctxt "TrackTableModel"
+msgid "Loved at"
+msgstr "Favorisiert am"
+
+msgctxt "TrackTableModel"
+msgid "Status"
+msgstr "Status"
+
+msgctxt "TrackTableModel"
+msgid "File"
+msgstr "Datei"
+
+msgctxt "TrackTableModel"
+msgid "{status}: {error}"
+msgstr "{status}: {error}"
+
+msgctxt "TrackTableModel"
+msgid "No matching YouTube result was found."
+msgstr "Kein passendes YouTube-Ergebnis gefunden."
+
+msgctxt "TrackTableModel"
+msgid "Fetched"
+msgstr "Abgerufen"
+
+msgctxt "TrackTableModel"
+msgid "Queued"
+msgstr "In der Warteschlange"
+
+msgctxt "TrackTableModel"
+msgid "Searching"
+msgstr "Suche"
+
+msgctxt "TrackTableModel"
+msgid "Lookup failed"
+msgstr "Suche fehlgeschlagen"
+
+msgctxt "TrackTableModel"
+msgid "Downloading"
+msgstr "Lädt herunter"
+
+msgctxt "TrackTableModel"
+msgid "Downloaded"
+msgstr "Heruntergeladen"
+
+msgctxt "TrackTableModel"
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgctxt "TrackTableModel"
+msgid "Not found"
+msgstr "Nicht gefunden"
+
+msgctxt "TrackTableModel"
+msgid "{bitrate} kbps"
+msgstr "{bitrate} kbps"
+
+msgctxt "YouTubeResolver"
+msgid "Searching {done}/{total}: {artist} - {title}"
+msgstr "Suche {done}/{total}: {artist} – {title}"
+
+msgctxt "YouTubeResolver"
+msgid "Resolved {done}/{total}: {artist} - {title}"
+msgstr "Ermittelt {done}/{total}: {artist} – {title}"
+
+msgctxt "YouTubeResolver"
+msgid "No YouTube result {done}/{total}: {artist} - {title}"
+msgstr "Kein YouTube-Ergebnis {done}/{total}: {artist} – {title}"

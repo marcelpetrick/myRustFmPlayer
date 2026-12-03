@@ -1,0 +1,960 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hr\n"
+
+msgctxt "ApplicationController"
+msgid "Re-checking {missing} not-found and {failed} failed tracks from the last run."
+msgstr "Ponovna provjera {missing} nepronađenih i {failed} neuspjelih pjesama iz prošlog pokretanja."
+
+msgctxt "ApplicationController"
+msgid "Stopping background work for {username}; completed items remain saved."
+msgstr "Zaustavlja se pozadinski rad za {username}; dovršene stavke ostaju spremljene."
+
+msgctxt "ApplicationController"
+msgid "Loaded {count} cached tracks for {username}; skipped Last.fm fetch."
+msgstr "Učitano je {count} spremljenih pjesama za {username}; preskočeno je dohvaćanje s Last.fm-a."
+
+msgctxt "ApplicationController"
+msgid "Dependency check finished: {message}"
+msgstr "Provjera ovisnosti završena: {message}"
+
+msgctxt "ApplicationController"
+msgid "Could not open data folder: {error}"
+msgstr "Nije moguće otvoriti mapu podataka: {error}"
+
+msgctxt "ApplicationController"
+msgid "Opened data folder: {path}"
+msgstr "Otvorena mapa podataka: {path}"
+
+msgctxt "ApplicationController"
+msgid "Could not open data folder: {path}"
+msgstr "Nije moguće otvoriti mapu podataka: {path}"
+
+msgctxt "ApplicationController"
+msgid "Could not open artist page: {url}"
+msgstr "Nije moguće otvoriti stranicu izvođača: {url}"
+
+msgctxt "ApplicationController"
+msgid "Last.fm scrobbling is disabled because {api_key_env}/{api_secret_env} are not configured and no bundled credentials are available."
+msgstr "Last.fm skroblanje je onemogućeno jer {api_key_env}/{api_secret_env} nisu konfigurirani i nisu dostupne isporučene vjerodajnice."
+
+msgctxt "ApplicationController"
+msgid "Loaded Last.fm scrobbling settings; stored session key is {state}."
+msgstr "Učitane su postavke Last.fm skroblanja; pohranjeni ključ sesije je {state}."
+
+msgctxt "ApplicationController"
+msgid "present"
+msgstr "prisutan"
+
+msgctxt "ApplicationController"
+msgid "missing"
+msgstr "nedostaje"
+
+msgctxt "ApplicationController"
+msgid "Connected Last.fm scrobbling as {username}."
+msgstr "Last.fm skroblanje povezano je za korisnika {username}."
+
+msgctxt "ApplicationController"
+msgid "Stored Last.fm session key could not be verified; scrobbling remains disconnected."
+msgstr "Pohranjeni Last.fm ključ sesije nije moguće provjeriti; skroblanje ostaje nepovezano."
+
+msgctxt "ApplicationController"
+msgid "Opening preferences."
+msgstr "Otvaranje postavki."
+
+msgctxt "ApplicationController"
+msgid "Preferences closed; no Last.fm scrobbling service is active."
+msgstr "Postavke su zatvorene; nijedna usluga Last.fm skroblanja nije aktivna."
+
+msgctxt "ApplicationController"
+msgid "Saved Last.fm scrobbling preferences for {username}."
+msgstr "Spremljene su postavke Last.fm skroblanja za {username}."
+
+msgctxt "ApplicationController"
+msgid "no user"
+msgstr "nema korisnika"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before fetching tracks."
+msgstr "Unesite korisničko ime za Last.fm prije dohvaćanja pjesama."
+
+msgctxt "ApplicationController"
+msgid "Background work is already running for {username}."
+msgstr "Pozadinski rad za {username} već je pokrenut."
+
+msgctxt "ApplicationController"
+msgid "Found {count} cached tracks for {username}; checking Last.fm before using them."
+msgstr "Pronađeno je {count} spremljenih pjesama za {username}; provjerava se Last.fm prije korištenja."
+
+msgctxt "ApplicationController"
+msgid "Starting fetch"
+msgstr "Pokreće se dohvaćanje"
+
+msgctxt "ApplicationController"
+msgid "Loaded cached tracks"
+msgstr "Učitane predmemorirane pjesme"
+
+msgctxt "ApplicationController"
+msgid "Could not verify Last.fm loved-track count for {username}; using {count} cached tracks: {error}"
+msgstr "Nije moguće provjeriti broj omiljenih pjesama na Last.fm-u za {username}; koristi se {count} spremljenih pjesama: {error}"
+
+msgctxt "ApplicationController"
+msgid "Could not reach Last.fm for {username}: {error}"
+msgstr "Last.fm za {username} nije dostupan: {error}"
+
+msgctxt "ApplicationController"
+msgid "Could not read Last.fm loved-track count for {username}; fetching fresh data instead of trusting {count} cached tracks."
+msgstr "Nije moguće pročitati broj omiljenih pjesama na Last.fm-u za {username}; dohvaćaju se novi podaci umjesto korištenja {count} spremljenih pjesama."
+
+msgctxt "ApplicationController"
+msgid "Last.fm reports {online_count} loved tracks for {username}; cached track count matches."
+msgstr "Last.fm javlja {online_count} omiljenih pjesama za {username}; broj spremljenih pjesama se podudara."
+
+msgctxt "ApplicationController"
+msgid "Last.fm reports {online_count} loved tracks for {username}, but the cache has {cached_count}; fetching fresh data."
+msgstr "Last.fm javlja {online_count} omiljenih pjesama za {username}, ali lokalno je spremljeno {cached_count}; dohvaćaju se novi podaci."
+
+msgctxt "ApplicationController"
+msgid "Starting fresh Last.fm fetch for {username}; {count} tracks expected."
+msgstr "Pokreće se novo dohvaćanje s Last.fm-a za {username}; očekuje se {count} pjesama."
+
+msgctxt "ApplicationController"
+msgid "Starting fresh Last.fm fetch for {username}."
+msgstr "Pokreće se novo dohvaćanje s Last.fm-a za {username}."
+
+msgctxt "ApplicationController"
+msgid "Fetch resumed."
+msgstr "Dohvaćanje je nastavljeno."
+
+msgctxt "ApplicationController"
+msgid "Fetch paused."
+msgstr "Dohvaćanje je pauzirano."
+
+msgctxt "ApplicationController"
+msgid "Stopping fetch."
+msgstr "Zaustavljanje dohvaćanja."
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before resolving tracks."
+msgstr "Unesite korisničko ime za Last.fm prije pronalaženja pjesama."
+
+msgctxt "ApplicationController"
+msgid "Starting YouTube lookup for {username}; priority={priority}, limit={limit}."
+msgstr "Pokreće se pretraga YouTube izvora za {username}; prioritet={priority}, ograničenje={limit}."
+
+msgctxt "ApplicationController"
+msgid "none"
+msgstr "nema"
+
+msgctxt "ApplicationController"
+msgid "all"
+msgstr "sve"
+
+msgctxt "ApplicationController"
+msgid "Starting YouTube lookup"
+msgstr "Pokretanje pretrage YouTube izvora"
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before downloading tracks."
+msgstr "Unesite korisničko ime za Last.fm prije preuzimanja pjesama."
+
+msgctxt "ApplicationController"
+msgid "Starting downloads for {username}; concurrency={concurrency}, priority={priority}, limit={limit}."
+msgstr "Pokreće se preuzimanje za {username}; paralelno={concurrency}, prioritet={priority}, ograničenje={limit}."
+
+msgctxt "ApplicationController"
+msgid "Starting downloads"
+msgstr "Pokretanje preuzimanja"
+
+msgctxt "ApplicationController"
+msgid "Select a downloaded track before playing."
+msgstr "Odaberite preuzetu pjesmu prije reprodukcije."
+
+msgctxt "ApplicationController"
+msgid "Playback resumed."
+msgstr "Reprodukcija je nastavljena."
+
+msgctxt "ApplicationController"
+msgid "Playback paused."
+msgstr "Reprodukcija je pauzirana."
+
+msgctxt "ApplicationController"
+msgid "No track is currently playing."
+msgstr "Trenutno se ne reproducira nijedna pjesma."
+
+msgctxt "ApplicationController"
+msgid "Playback stopped."
+msgstr "Reprodukcija je zaustavljena."
+
+msgctxt "ApplicationController"
+msgid "Seeked playback to {seconds} seconds."
+msgstr "Reprodukcija je premotana na {seconds} sekundi."
+
+msgctxt "ApplicationController"
+msgid "Fetch for {username} returned invalid track data."
+msgstr "Dohvaćanje za {username} vratilo je nevažeće podatke o pjesmi."
+
+msgctxt "ApplicationController"
+msgid "Fetched and stored {count} tracks for {username}."
+msgstr "Dohvaćeno je i pohranjeno {count} pjesama za {username}."
+
+msgctxt "ApplicationController"
+msgid "Stopped fetch for {username} returned invalid data."
+msgstr "Zaustavljeno dohvaćanje za {username} vratilo je nevažeće podatke."
+
+msgctxt "ApplicationController"
+msgid "Stopped fetch for {username} after {count} tracks."
+msgstr "Dohvaćanje za {username} zaustavljeno je nakon {count} pjesama."
+
+msgctxt "ApplicationController"
+msgid "Fetch for {username} returned invalid partial data."
+msgstr "Dohvaćanje za {username} vratilo je nevažeće djelomične podatke."
+
+msgctxt "ApplicationController"
+msgid "Fetch progress for {username}: {count} tracks are visible now."
+msgstr "Napredak dohvaćanja za {username}: sada je vidljivo {count} pjesama."
+
+msgctxt "ApplicationController"
+msgid "Fetched {count} tracks for {username}"
+msgstr "Dohvaćeno {count} pjesama za {username}"
+
+msgctxt "ApplicationController"
+msgid "Workflow for {username} returned an invalid track update."
+msgstr "Tijek rada za {username} vratio je nevažeće ažuriranje pjesme."
+
+msgctxt "ApplicationController"
+msgid "Track update from {username}: {artist} - {title} is now {status}."
+msgstr "Ažuriranje pjesme za {username}: {artist} - {title} sada ima status {status}."
+
+msgctxt "ApplicationController"
+msgid "Lookup for {username} returned invalid track data."
+msgstr "Pretraživanje za {username} vratilo je nevažeće podatke o pjesmi."
+
+msgctxt "ApplicationController"
+msgid "YouTube work stopped; completed items remain saved."
+msgstr "Rad s YouTubeom zaustavljen je; dovršene stavke ostaju spremljene."
+
+msgctxt "ApplicationController"
+msgid "Resolved YouTube URLs for {resolved_count}/{count} tracks; {not_found_count} were not found."
+msgstr "Pronađeni su YouTube URL-ovi za {resolved_count}/{count} pjesama; {not_found_count} nije pronađeno."
+
+msgctxt "ApplicationController"
+msgid "No queued tracks are ready for download."
+msgstr "Nijedna pjesma u redu čekanja nije spremna za preuzimanje."
+
+msgctxt "ApplicationController"
+msgid "Download for {username} returned invalid track data."
+msgstr "Preuzimanje za {username} vratilo je nevažeće podatke o pjesmi."
+
+msgctxt "ApplicationController"
+msgid "Download run for {username} finished: {downloaded_count}/{count} tracks downloaded, {failed_count} failed."
+msgstr "Preuzimanje za {username} je završeno: preuzeto je {downloaded_count}/{count} pjesama, {failed_count} nije uspjelo."
+
+msgctxt "ApplicationController"
+msgid "Failed"
+msgstr "Neuspješno"
+
+msgctxt "ApplicationController"
+msgid "Updating Last.fm now-playing for {artist} - {title}."
+msgstr "Ažurira se status \"sada svira\" na Last.fm-u za {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Playing {artist} - {title}."
+msgstr "Reproducira se {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Last.fm returned invalid artist image data."
+msgstr "Last.fm je vratio nevažeće podatke o slici izvođača."
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before preparing playback."
+msgstr "Unesite korisničko ime za Last.fm prije pripreme reprodukcije."
+
+msgctxt "ApplicationController"
+msgid "Preparing {artist} - {title} for playback."
+msgstr "Priprema {artist} - {title} za reprodukciju."
+
+msgctxt "ApplicationController"
+msgid "Starting automatic YouTube lookup for {count} fetched tracks."
+msgstr "Pokreće se automatska pretraga YouTube izvora za {count} dohvaćenih pjesama."
+
+msgctxt "ApplicationController"
+msgid "Stopping YouTube checks and downloads; completed items remain saved."
+msgstr "Zaustavljaju se YouTube provjere i preuzimanja; dovršene stavke ostaju spremljene."
+
+msgctxt "ApplicationController"
+msgid "Resuming YouTube work."
+msgstr "Nastavlja se rad s YouTubeom."
+
+msgctxt "ApplicationController"
+msgid "No YouTube work remains to resume."
+msgstr "Nema preostalog rada s YouTubeom za nastavak."
+
+msgctxt "ApplicationController"
+msgid "Enter a Last.fm username before retrying a track."
+msgstr "Unesite Last.fm korisničko ime prije ponovnog pokušaja pjesme."
+
+msgctxt "ApplicationController"
+msgid "Retrying YouTube check for {artist} - {title}."
+msgstr "Ponovni pokušaj YouTube provjere za {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Retrying download for {artist} - {title}."
+msgstr "Ponovni pokušaj preuzimanja za {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Connect to Last.fm in Preferences to unlove tracks."
+msgstr "Povežite se s Last.fm u postavkama kako biste uklonili pjesme iz omiljenih."
+
+msgctxt "ApplicationController"
+msgid "Only your own loved tracks can be unloved (connected as {account})."
+msgstr "Iz omiljenih možete ukloniti samo vlastite pjesme (povezani ste kao {account})."
+
+msgctxt "ApplicationController"
+msgid "Another unlove is still being sent to Last.fm."
+msgstr "Drugo uklanjanje iz omiljenih još se šalje na Last.fm."
+
+msgctxt "ApplicationController"
+msgid "Wait until fetching and YouTube work have finished, or stop them."
+msgstr "Pričekajte da se dohvaćanje i YouTube rad završe ili ih zaustavite."
+
+msgctxt "ApplicationController"
+msgid "Unloving {artist} - {title} on Last.fm."
+msgstr "Uklanjanje {artist} - {title} iz omiljenih na Last.fm."
+
+msgctxt "ApplicationController"
+msgid "Unloved {artist} - {title} on Last.fm."
+msgstr "{artist} - {title} uklonjeno je iz omiljenih na Last.fm."
+
+msgctxt "ApplicationController"
+msgid "Could not unlove {artist} - {title} on Last.fm: {error}"
+msgstr "{artist} - {title} nije moguće ukloniti iz omiljenih na Last.fm: {error}"
+
+msgctxt "ApplicationController"
+msgid "Starting automatic download queue for resolved tracks."
+msgstr "Pokreće se automatski red preuzimanja za pronađene pjesme."
+
+msgctxt "ApplicationController"
+msgid "Starting priority download for selected track."
+msgstr "Pokreće se prioritetno preuzimanje odabrane pjesme."
+
+msgctxt "ApplicationController"
+msgid "Submitting Last.fm scrobble for {artist} - {title}."
+msgstr "Šalje se zapis skroblanja na Last.fm za {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Finished playback for {artist} - {title}."
+msgstr "Završena je reprodukcija za {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Playback finished."
+msgstr "Reprodukcija je završena."
+
+msgctxt "ApplicationController"
+msgid "Continuing with random track: {artist} - {title}."
+msgstr "Nastavlja se s nasumičnom pjesmom: {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "Continuing with next track: {artist} - {title}."
+msgstr "Nastavlja se sa sljedećom pjesmom: {artist} - {title}."
+
+msgctxt "ApplicationController"
+msgid "All background work is finished; controls are enabled again."
+msgstr "Sav pozadinski rad je završen; kontrole su ponovno omogućene."
+
+msgctxt "DependencyCheckResult"
+msgid "Dependencies installed: {tools}"
+msgstr "Instalirane ovisnosti: {tools}"
+
+msgctxt "DependencyCheckResult"
+msgid "Missing dependencies: {tools}"
+msgstr "Nedostaju ovisnosti: {tools}"
+
+msgctxt "DownloadManager"
+msgid "Queued {count} downloads"
+msgstr "U redu čekanja je {count} preuzimanja"
+
+msgctxt "DownloadManager"
+msgid "Downloaded {done}/{total} tracks"
+msgstr "Preuzeto {done}/{total} pjesama"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Looking up Last.fm user {username}"
+msgstr "Traži se Last.fm korisnik {username}"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Stopped fetch after {count} tracks"
+msgstr "Dohvaćanje je zaustavljeno nakon {count} pjesama"
+
+msgctxt "FetchLovedTracksWorker"
+msgid "Fetched {count} tracks"
+msgstr "Dohvaćeno {count} pjesama"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Found Last.fm user {username}"
+msgstr "Pronađen je Last.fm korisnik {username}"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Fetched {count} tracks"
+msgstr "Dohvaćeno {count} pjesama"
+
+msgctxt "LastFmLovedTracksScraper"
+msgid "Fetched {done}/{total} tracks"
+msgstr "Dohvaćeno {done}/{total} pjesama"
+
+msgctxt "LookupTracksWorker"
+msgid "Resolving YouTube URLs for {username}"
+msgstr "Pronalaženje YouTube URL-ova za {username}"
+
+msgctxt "LookupTracksWorker"
+msgid "YouTube lookup stopped"
+msgstr "Pretraživanje YouTubea zaustavljeno"
+
+msgctxt "LookupTracksWorker"
+msgid "Resolved {count} tracks"
+msgstr "Pronađeno {count} pjesama"
+
+msgctxt "MainWindow"
+msgid "Ready"
+msgstr "Spremno"
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm…"
+msgstr "Ukloni iz omiljenih na Last.fm…"
+
+msgctxt "MainWindow"
+msgid "Remove this track from your loved tracks on Last.fm"
+msgstr "Ukloni ovu pjesmu iz svojih omiljenih na Last.fm"
+
+msgctxt "MainWindow"
+msgid "Connect to Last.fm in Preferences to unlove tracks"
+msgstr "Povežite se s Last.fm u postavkama kako biste uklonili pjesme iz omiljenih"
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm?"
+msgstr "Ukloniti iz omiljenih na Last.fm?"
+
+msgctxt "MainWindow"
+msgid "Loved on: {loved_at}"
+msgstr "Dodano u omiljene: {loved_at}"
+
+msgctxt "MainWindow"
+msgid "This WRITES TO YOUR LAST.FM ACCOUNT ({account}).\n\n\"{artist} – {title}\" will be removed from your loved tracks on last.fm."
+msgstr "Ovo ZAPISUJE U VAŠ LAST.FM RAČUN ({account}).\n\n\"{artist} – {title}\" bit će uklonjeno iz vaših omiljenih na last.fm."
+
+msgctxt "MainWindow"
+msgid "The change is sent to last.fm immediately. It cannot be undone in myLastFmPlayer; you would have to love the track again on last.fm."
+msgstr "Promjena se odmah šalje na last.fm. Ne može se poništiti u myLastFmPlayeru; pjesmu biste morali ponovno dodati u omiljene na last.fm."
+
+msgctxt "MainWindow"
+msgid "Unlove on Last.fm"
+msgstr "Ukloni iz omiljenih na Last.fm"
+
+msgctxt "MainWindow"
+msgid "Retry"
+msgstr "Pokušaj ponovno"
+
+msgctxt "MainWindow"
+msgid "Select a failed track to retry"
+msgstr "Odaberite neuspjelu pjesmu za ponovni pokušaj"
+
+msgctxt "MainWindow"
+msgid "Retry YouTube Check"
+msgstr "Ponovi YouTube provjeru"
+
+msgctxt "MainWindow"
+msgid "Search YouTube again for the selected track"
+msgstr "Ponovno pretraži YouTube za odabranu pjesmu"
+
+msgctxt "MainWindow"
+msgid "Retry Download"
+msgstr "Ponovi preuzimanje"
+
+msgctxt "MainWindow"
+msgid "Download the selected YouTube result again"
+msgstr "Ponovno preuzmi odabrani rezultat s YouTubea"
+
+msgctxt "MainWindow"
+msgid "Idle"
+msgstr "Mirovanje"
+
+msgctxt "MainWindow"
+msgid "Loaded {count} tracks"
+msgstr "Učitano {count} pjesama"
+
+msgctxt "MainWindow"
+msgid "Playlist: {count} titles"
+msgstr "Popis za reprodukciju: {count} naslova"
+
+msgctxt "MainWindow"
+msgid "Resume"
+msgstr "Nastavi"
+
+msgctxt "MainWindow"
+msgid "Pause"
+msgstr "Pauziraj"
+
+msgctxt "MainWindow"
+msgid "Stop"
+msgstr "Zaustavi"
+
+msgctxt "MainWindow"
+msgid "Resume the paused Last.fm fetch"
+msgstr "Nastavi pauzirano dohvaćanje s Last.fm-a"
+
+msgctxt "MainWindow"
+msgid "Pause the active Last.fm fetch"
+msgstr "Pauziraj aktivno dohvaćanje s Last.fm-a"
+
+msgctxt "MainWindow"
+msgid "Stop the active Last.fm fetch"
+msgstr "Zaustavi aktivno dohvaćanje s Last.fm-a"
+
+msgctxt "MainWindow"
+msgid "Stopping YouTube…"
+msgstr "Zaustavljanje YouTubea…"
+
+msgctxt "MainWindow"
+msgid "Resume YouTube"
+msgstr "Nastavi YouTube"
+
+msgctxt "MainWindow"
+msgid "Stop YouTube"
+msgstr "Zaustavi YouTube"
+
+msgctxt "MainWindow"
+msgid "Stop or resume YouTube checks and downloads"
+msgstr "Zaustavi ili nastavi YouTube provjere i preuzimanja"
+
+msgctxt "MainWindow"
+msgid "Fetch"
+msgstr "Dohvati"
+
+msgctxt "MainWindow"
+msgid "Fetch loved tracks, then automatically check and download them from YouTube"
+msgstr "Dohvati omiljene pjesme, zatim ih automatski provjeri i preuzmi s YouTubea"
+
+msgctxt "MainWindow"
+msgid "Updated {artist} - {title}: {status}"
+msgstr "Ažurirano {artist} - {title}: {status}"
+
+msgctxt "MainWindow"
+msgid "Not playing"
+msgstr "Ne reproducira se"
+
+msgctxt "MainWindow"
+msgid "Artist"
+msgstr "Izvođač"
+
+msgctxt "MainWindow"
+msgid "About myLastFmPlayer"
+msgstr "O myLastFmPlayeru"
+
+msgctxt "MainWindow"
+msgid "myLastFmPlayer {version}"
+msgstr "myLastFmPlayer {version}"
+
+msgctxt "MainWindow"
+msgid "Author: Marcel Petrick <a href=\"mailto:mail@marcelpetrick.it\">mail@marcelpetrick.it</a>"
+msgstr "Autor: Marcel Petrick <a href=\"mailto:mail@marcelpetrick.it\">mail@marcelpetrick.it</a>"
+
+msgctxt "MainWindow"
+msgid "License: GNU GPLv3 or later."
+msgstr "Licenca: GNU GPLv3 ili novija."
+
+msgctxt "MainWindow"
+msgid "This application fetches a user's public loved tracks from Last.fm, keeps local metadata, resolves playable sources through yt-dlp, downloads the best available audio, and plays it locally."
+msgstr "Ova aplikacija dohvaća korisnikove javne omiljene pjesme s Last.fm-a, čuva lokalne metapodatke, pronalazi izvore za reprodukciju putem yt-dlp-a, preuzima najbolji dostupni zvuk i reproducira ga lokalno."
+
+msgctxt "MainWindow"
+msgid "It is intended as a practical Linux desktop helper for rebuilding a personal loved-track collection without manually searching every song."
+msgstr "Namijenjena je kao praktičan Linux desktop alat za obnovu osobne zbirke omiljenih pjesama bez ručnog traženja svake pjesme."
+
+msgctxt "MainWindow"
+msgid "Optional Last.fm scrobbling can connect the local playback workflow back to the user's Last.fm account."
+msgstr "Neobavezno Last.fm skroblanje može povezati lokalni tijek reprodukcije s korisnikovim Last.fm računom."
+
+msgctxt "MainWindow"
+msgid "Open Source Licenses"
+msgstr "Licence otvorenog koda"
+
+msgctxt "MainWindow"
+msgid "myLastFmPlayer is GPLv3-or-later software and uses these open-source libraries and external tools:"
+msgstr "myLastFmPlayer je softver pod licencom GPLv3 ili novijom i koristi ove biblioteke otvorenog koda i vanjske alate:"
+
+msgctxt "MainWindow"
+msgid "Python Software Foundation License; runtime for the application."
+msgstr "Python Software Foundation License; izvršno okruženje aplikacije."
+
+msgctxt "MainWindow"
+msgid "GNU GPL v3; Python bindings for the Qt desktop interface."
+msgstr "GNU GPL v3; Python vezanja za Qt sučelje radne površine."
+
+msgctxt "MainWindow"
+msgid "GNU LGPL v3 / GPL v3; cross-platform UI toolkit."
+msgstr "GNU LGPL v3 / GPL v3; višeplatformski alatni skup za korisničko sučelje."
+
+msgctxt "MainWindow"
+msgid "Apache License 2.0; HTTP client for Last.fm API calls."
+msgstr "Apache License 2.0; HTTP klijent za Last.fm API pozive."
+
+msgctxt "MainWindow"
+msgid "Apache License 2.0; Last.fm scrobbling integration."
+msgstr "Apache License 2.0; integracija Last.fm skroblanja."
+
+msgctxt "MainWindow"
+msgid "Unlicense; media lookup and download helper."
+msgstr "Unlicense; pomoćni alat za pretraživanje i preuzimanje medija."
+
+msgctxt "MainWindow"
+msgid "LGPL/GPL family licenses depending on the installed build; audio conversion backend."
+msgstr "Obitelj licenci LGPL/GPL, ovisno o instaliranoj verziji; pozadinski alat za pretvorbu zvuka."
+
+msgctxt "MainWindow"
+msgid "Development tools include {tools} under their respective open-source licenses."
+msgstr "Razvojni alati uključuju {tools} pod njihovim odgovarajućim licencama otvorenog koda."
+
+msgctxt "MainWindow"
+msgid "This summary is informational; the complete license texts are provided by the installed projects and system packages."
+msgstr "Ovaj sažetak je informativan; potpune tekstove licenci pružaju instalirani projekti i sistemski paketi."
+
+msgctxt "MainWindow"
+msgid "Play"
+msgstr "Reproduciraj"
+
+msgctxt "MainWindow"
+msgid "Resume playback"
+msgstr "Nastavi reprodukciju"
+
+msgctxt "MainWindow"
+msgid "Pause playback"
+msgstr "Pauziraj reprodukciju"
+
+msgctxt "MainWindow"
+msgid "Fetch loved tracks"
+msgstr "Dohvati omiljene pjesme"
+
+msgctxt "MainWindow"
+msgid "Preferences"
+msgstr "Postavke"
+
+msgctxt "MainWindow"
+msgid "Open data folder in file manager"
+msgstr "Otvori mapu podataka u upravitelju datoteka"
+
+msgctxt "MainWindow"
+msgid "Quit"
+msgstr "Izlaz"
+
+msgctxt "MainWindow"
+msgid "Main"
+msgstr "Glavno"
+
+msgctxt "MainWindow"
+msgid "Theme"
+msgstr "Tema"
+
+msgctxt "MainWindow"
+msgid "Light"
+msgstr "Svijetla"
+
+msgctxt "MainWindow"
+msgid "Dark"
+msgstr "Tamna"
+
+msgctxt "MainWindow"
+msgid "Lilac"
+msgstr "Lila"
+
+msgctxt "MainWindow"
+msgid "Mint"
+msgstr "Menta"
+
+msgctxt "MainWindow"
+msgid "Language"
+msgstr "Jezik"
+
+msgctxt "MainWindow"
+msgid "Help"
+msgstr "Pomoć"
+
+msgctxt "MainWindow"
+msgid "Last.fm username"
+msgstr "Korisničko ime za Last.fm"
+
+msgctxt "MainWindow"
+msgid "Enter username"
+msgstr "Unesite korisničko ime"
+
+msgctxt "MainWindow"
+msgid "Filter"
+msgstr "Filtar"
+
+msgctxt "MainWindow"
+msgid "Artist, title, status, or error"
+msgstr "Izvođač, naslov, status ili pogreška"
+
+msgctxt "MainWindow"
+msgid "Filter tracks"
+msgstr "Filtriraj pjesme"
+
+msgctxt "MainWindow"
+msgid "Track library"
+msgstr "Biblioteka pjesama"
+
+msgctxt "MainWindow"
+msgid "Reset"
+msgstr "Poništi"
+
+msgctxt "MainWindow"
+msgid "Enter your Last.fm username and press Fetch to load your loved tracks."
+msgstr "Unesite svoje korisničko ime za Last.fm i pritisnite «Dohvati» za učitavanje omiljenih pjesama."
+
+msgctxt "MainWindow"
+msgid "Playback"
+msgstr "Reprodukcija"
+
+msgctxt "MainWindow"
+msgid "Now playing"
+msgstr "Trenutačna reprodukcija"
+
+msgctxt "MainWindow"
+msgid "Next"
+msgstr "Sljedeća"
+
+msgctxt "MainWindow"
+msgid "Volume"
+msgstr "Glasnoća"
+
+msgctxt "MainWindow"
+msgid "Mute"
+msgstr "Bez zvuka"
+
+msgctxt "MainWindow"
+msgid "Randomize"
+msgstr "Nasumični redoslijed"
+
+msgctxt "MainWindow"
+msgid "Open artist page on Last.fm"
+msgstr "Otvori stranicu izvođača na Last.fm-u u privatnom prozoru"
+
+msgctxt "MainWindow"
+msgid "Artist image"
+msgstr "Slika izvođača"
+
+msgctxt "MainWindow"
+msgid "Playback position"
+msgstr "Položaj reprodukcije"
+
+msgctxt "MainWindow"
+msgid "Last.fm discovery"
+msgstr "Last.fm otkrivanje"
+
+msgctxt "MainWindow"
+msgid "YouTube checks"
+msgstr "YouTube provjere"
+
+msgctxt "MainWindow"
+msgid "Downloads"
+msgstr "Preuzimanja"
+
+msgctxt "MainWindow"
+msgid "Clear log"
+msgstr "Obriši dnevnik"
+
+msgctxt "MainWindow"
+msgid "Clear status updates and errors"
+msgstr "Obriši ažuriranja statusa i pogreške"
+
+msgctxt "MainWindow"
+msgid "Status updates and errors will appear here."
+msgstr "Ovdje će se pojaviti ažuriranja statusa i pogreške."
+
+msgctxt "MainWindow"
+msgid "Status updates and errors"
+msgstr "Ažuriranja statusa i pogreške"
+
+msgctxt "MainWindow"
+msgid "Dependencies: yt-dlp, ffmpeg, and ffprobe not checked yet"
+msgstr "Ovisnosti: yt-dlp, ffmpeg i ffprobe još nisu provjereni"
+
+msgctxt "PreferencesDialog"
+msgid "None (disabled)"
+msgstr "Nijedan (onemogućeno)"
+
+msgctxt "PreferencesDialog"
+msgid "Preferences"
+msgstr "Postavke"
+
+msgctxt "PreferencesDialog"
+msgid "Last.fm Authentication"
+msgstr "Autentifikacija na Last.fm-u"
+
+msgctxt "PreferencesDialog"
+msgid "Authenticate with Last.fm"
+msgstr "Autentificiraj se putem Last.fm-a"
+
+msgctxt "PreferencesDialog"
+msgid "I've authorized"
+msgstr "Autorizirao sam"
+
+msgctxt "PreferencesDialog"
+msgid "Disconnect"
+msgstr "Prekini vezu"
+
+msgctxt "PreferencesDialog"
+msgid "Scrobbling"
+msgstr "Skroblanje"
+
+msgctxt "PreferencesDialog"
+msgid "Enable scrobbling"
+msgstr "Omogući skroblanje"
+
+msgctxt "PreferencesDialog"
+msgid "Submits to Last.fm after 33% of each track has been played."
+msgstr "Šalje na Last.fm nakon što se reproducira 33% svake pjesme."
+
+msgctxt "PreferencesDialog"
+msgid "YouTube Downloads"
+msgstr "YouTube preuzimanja"
+
+msgctxt "PreferencesDialog"
+msgid "Browser cookies:"
+msgstr "Kolačići preglednika:"
+
+msgctxt "PreferencesDialog"
+msgid "Parallel YouTube checks and downloads:"
+msgstr "Paralelne YouTube provjere i preuzimanja:"
+
+msgctxt "PreferencesDialog"
+msgid "Select the browser whose YouTube login cookies yt-dlp should use. Required for age-restricted videos. You must be signed into YouTube in the selected browser. The parallel-work limit applies to new YouTube checks and downloads."
+msgstr "Odaberite preglednik čije kolačiće za prijavu na YouTube treba koristiti yt-dlp. To je potrebno za videozapise s dobnim ograničenjem. Morate biti prijavljeni na YouTube u odabranom pregledniku. Ograničenje paralelnog rada primjenjuje se na nove YouTube provjere i preuzimanja."
+
+msgctxt "PreferencesDialog"
+msgid "Privacy"
+msgstr "Privatnost"
+
+msgctxt "PreferencesDialog"
+msgid "Keep saved library and Last.fm session after quitting"
+msgstr "Zadrži spremljenu zbirku i Last.fm sesiju nakon zatvaranja"
+
+msgctxt "PreferencesDialog"
+msgid "When disabled, closing the app deletes saved track lists, lookup and download caches, and Last.fm authentication. Downloaded audio files remain."
+msgstr "Kada je isključeno, zatvaranjem aplikacije brišu se spremljeni popisi pjesama, predmemorije pretraživanja i preuzimanja te Last.fm autentifikacija. Preuzete zvučne datoteke ostaju."
+
+msgctxt "PreferencesDialog"
+msgid "⚠ API credentials not configured.\nSet LASTFM_API_KEY and LASTFM_API_SECRET environment variables."
+msgstr "⚠ API vjerodajnice nisu konfigurirane.\nPostavite varijable okoline LASTFM_API_KEY i LASTFM_API_SECRET."
+
+msgctxt "PreferencesDialog"
+msgid "🟢 Connected as {username}"
+msgstr "🟢 Povezano kao {username}"
+
+msgctxt "PreferencesDialog"
+msgid "🔵 Browser opened — authorize the app, then click «I've authorized»."
+msgstr "🔵 Preglednik je otvoren — autorizirajte aplikaciju, zatim kliknite «Autorizirao sam»."
+
+msgctxt "PreferencesDialog"
+msgid "🔴 Not connected"
+msgstr "🔴 Nije povezano"
+
+msgctxt "PreferencesDialog"
+msgid "Starting Last.fm authentication…"
+msgstr "Pokretanje Last.fm autentifikacije…"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Could not start authentication. Check API credentials."
+msgstr "⚠ Nije moguće pokrenuti provjeru autentičnosti. Provjerite API vjerodajnice."
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Could not open the browser. Open this authorization link manually: {url}"
+msgstr "⚠ Preglednik se nije mogao otvoriti. Ručno otvorite ovu poveznicu za autorizaciju: {url}"
+
+msgctxt "PreferencesDialog"
+msgid "Confirming Last.fm authorization…"
+msgstr "Potvrđivanje Last.fm autorizacije…"
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Authorization not confirmed yet. Authorize in the browser, then try again."
+msgstr "⚠ Autorizacija još nije potvrđena. Autorizirajte se u pregledniku, a zatim pokušajte ponovno."
+
+msgctxt "PreferencesDialog"
+msgid "⚠ Last.fm authentication failed: {error}"
+msgstr "⚠ Last.fm autentifikacija nije uspjela: {error}"
+
+msgctxt "TrackTableModel"
+msgid "Artist"
+msgstr "Izvođač"
+
+msgctxt "TrackTableModel"
+msgid "Title"
+msgstr "Naslov"
+
+msgctxt "TrackTableModel"
+msgid "Loved at"
+msgstr "Označeno kao omiljeno"
+
+msgctxt "TrackTableModel"
+msgid "Status"
+msgstr "Status"
+
+msgctxt "TrackTableModel"
+msgid "File"
+msgstr "Datoteka"
+
+msgctxt "TrackTableModel"
+msgid "{status}: {error}"
+msgstr "{status}: {error}"
+
+msgctxt "TrackTableModel"
+msgid "No matching YouTube result was found."
+msgstr "Nije pronađen odgovarajući rezultat na YouTubeu."
+
+msgctxt "TrackTableModel"
+msgid "Fetched"
+msgstr "Dohvaćeno"
+
+msgctxt "TrackTableModel"
+msgid "Queued"
+msgstr "U redu čekanja"
+
+msgctxt "TrackTableModel"
+msgid "Searching"
+msgstr "Traženje"
+
+msgctxt "TrackTableModel"
+msgid "Lookup failed"
+msgstr "Pretraživanje nije uspjelo"
+
+msgctxt "TrackTableModel"
+msgid "Downloading"
+msgstr "Preuzimanje"
+
+msgctxt "TrackTableModel"
+msgid "Downloaded"
+msgstr "Preuzeto"
+
+msgctxt "TrackTableModel"
+msgid "Failed"
+msgstr "Neuspješno"
+
+msgctxt "TrackTableModel"
+msgid "Not found"
+msgstr "Nije pronađeno"
+
+msgctxt "TrackTableModel"
+msgid "{bitrate} kbps"
+msgstr "{bitrate} kbps"
+
+msgctxt "YouTubeResolver"
+msgid "Searching {done}/{total}: {artist} - {title}"
+msgstr "Pretraživanje {done}/{total}: {artist} - {title}"
+
+msgctxt "YouTubeResolver"
+msgid "Resolved {done}/{total}: {artist} - {title}"
+msgstr "Pronađeno {done}/{total}: {artist} - {title}"
+
+msgctxt "YouTubeResolver"
+msgid "No YouTube result {done}/{total}: {artist} - {title}"
+msgstr "Nema YouTube rezultata {done}/{total}: {artist} - {title}"
