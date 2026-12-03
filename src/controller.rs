@@ -244,6 +244,8 @@ impl AppController {
         let limiter = Arc::new(WorkLimiter::new(usize::from(
             services.settings.download_concurrency(),
         )));
+        // Like upstream, the restored username is the committed workflow identity.
+        let workflow_username = Some(ui.username.clone()).filter(|name| !name.is_empty());
         Self {
             ui,
             services,
@@ -255,7 +257,7 @@ impl AppController {
             workers: HashMap::new(),
             calls: HashMap::new(),
             threads: Vec::new(),
-            workflow_username: None,
+            workflow_username,
             workflow_generation: 0,
             username_edit_active: false,
             active_fetch: None,

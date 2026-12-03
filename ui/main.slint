@@ -68,6 +68,7 @@ component HeaderCell {
 }
 
 component Cell inherits Text {
+    horizontal-alignment: left;
     color: Theme.text;
     font-size: Theme.font-size;
     vertical-alignment: center;
@@ -91,6 +92,19 @@ component TrackTable {
     accessible-role: table;
     accessible-label: @tr("MainWindow" => "Track library");
     forward-focus: focus;
+    // Fixed geometry keeps the table's size independent of its rows (no binding loop).
+    min-width: 520px;
+    preferred-width: 900px;
+    property <length> fixed-columns: 400px;
+    property <length> stretch-column: max(80px, (root.width - root.fixed-columns - 16px) / 2);
+    property <[length]> column-width: [root.stretch-column, root.stretch-column, 140px, 130px, 130px];
+    property <[length]> column-x: [
+        0px,
+        root.stretch-column,
+        2 * root.stretch-column,
+        2 * root.stretch-column + 140px,
+        2 * root.stretch-column + 270px
+    ];
     public function scroll-to-selection(index: int) {
         if (index >= 0) {
             list.content-y = max(min(0, list.visible-height - list.content-height), min(0, -index * 26px + list.visible-height / 2));
@@ -112,12 +126,12 @@ component TrackTable {
             clip: true;
             VerticalLayout {
                 padding: 1px;
-                HorizontalLayout {
-                    padding-right: 12px;
+                Rectangle {
+                    height: 24px;
                     for header[index] in root.headers: HeaderCell {
-                        horizontal-stretch: index < 2 ? 1 : 0;
-                        min-width: index < 2 ? 80px : 120px;
-                        max-width: index < 2 ? 100000px : 120px;
+                        x: root.column-x[index];
+                        width: root.column-width[index];
+                        height: parent.height;
                         text: header;
                         sort-state: root.sort-column == index ? (root.sort-ascending ? 1 : 2) : 0;
                         clicked => { root.sort(index); }
@@ -130,17 +144,13 @@ component TrackTable {
                         accessible-role: list-item;
                         accessible-label: row.artist + " — " + row.title + ", " + row.status;
                         accessible-item-selected: row.selected;
-                        HorizontalLayout {
-                            padding-left: 6px;
-                            spacing: 0px;
-                            for cell[column] in [row.artist, row.title, row.loved-at, row.status, row.file]: Cell {
-                                horizontal-stretch: column < 2 ? 1 : 0;
-                                min-width: column < 2 ? 80px : 120px;
-                                max-width: column < 2 ? 100000px : 120px;
-                                text: cell;
-                                font-weight: row.playing ? 700 : 400;
-                                color: row.selected ? Theme.highlighted-text : Theme.text;
-                            }
+                        for cell[column] in [row.artist, row.title, row.loved-at, row.status, row.file]: Cell {
+                            x: root.column-x[column] + 6px;
+                            width: root.column-width[column] - 10px;
+                            height: parent.height;
+                            text: cell;
+                            font-weight: row.playing ? 700 : 400;
+                            color: row.selected ? Theme.highlighted-text : Theme.text;
                         }
                         row-touch := TouchArea {
                             pointer-event(event) => {

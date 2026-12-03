@@ -660,6 +660,19 @@ pub fn run(screenshot: Option<&Path>) -> Result<(), String> {
         let _ = slint::quit_event_loop();
         slint::CloseRequestResponse::HideWindow
     });
+    if screenshot.is_some() {
+        // Screenshots show the remembered user's saved library, as after pressing Enter.
+        let mut controller = controller.borrow_mut();
+        if controller.load_cached_tracks_for_entered_username() {
+            let first = controller
+                .ui
+                .library
+                .visible()
+                .first()
+                .map(|track| track.cache_key());
+            controller.select(first.as_deref());
+        }
+    }
     let _screenshot_timer = screenshot.map(|path| {
         let path = path.to_path_buf();
         let weak = window.as_weak();

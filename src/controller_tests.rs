@@ -1129,3 +1129,23 @@ fn candidate_helpers() {
     // Only the failure path is exercised: a real launch would open windows.
     assert!(!spawn_detached("/nonexistent/program", &[]));
 }
+
+#[test]
+fn restored_username_is_the_committed_identity() {
+    let mut h = harness(Options {
+        username: "me",
+        prepare: Box::new(|repository, _| {
+            let missing = Track::new("A", "1")
+                .unwrap()
+                .with_status(TrackStatus::NotFound, None);
+            repository.save_tracks("me", &[missing]).unwrap();
+        }),
+        ..Options::default()
+    });
+    assert_eq!(h.controller.workflow_username.as_deref(), Some("me"));
+    h.controller.start();
+    // Committing the same name keeps the generation, so the startup re-check stays visible.
+    h.controller.load_cached_tracks_for_entered_username();
+    h.settle();
+    assert!(h.has_feedback("Track update from me: A - 1 is now Searching."));
+}
