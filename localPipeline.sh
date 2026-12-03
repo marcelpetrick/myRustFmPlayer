@@ -42,7 +42,10 @@ Stages (each one is reported in the final summary):
   9. smoke          the release binary prints its version and passes --self-check
  10. ui-smoke       the release binary renders its window headless (Xvfb) and
                     saves a screenshot (target/pipeline/ui-smoke.png)
- 11. launch         start the release binary once (skip with --noRun)
+ 11. docker         docker build + container --version, --self-check and headless
+                    screenshot (tools/docker_check.sh); runs when docker is
+                    available, --docker makes it mandatory, --noDocker skips it
+ 12. launch         start the release binary once (skip with --noRun)
 
 Options:
   --noRun            do not launch the application at the end (CI uses this)
@@ -128,6 +131,10 @@ run_ui_smoke() {
         "${LOG_DIR}/ui-smoke.png"
 }
 
+docker_available() {
+    command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1
+}
+
 run_docs() {
     RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 }
@@ -156,6 +163,17 @@ if run_stage release "target/release/my-rust-fm-player" cargo build --locked --r
 else
     record smoke "SKIP" "release build failed"
     record ui-smoke "SKIP" "release build failed"
+fi
+
+if [[ "${RUN_DOCKER}" == "false" ]]; then
+    record docker "SKIP" "--noDocker"
+elif docker_available; then
+    run_stage docker "image my-rust-fm-player:pipeline" tools/docker_check.sh \
+        my-rust-fm-player:pipeline "${LOG_DIR}/docker-ui.png"
+elif [[ "${RUN_DOCKER}" == "true" ]]; then
+    record docker "FAIL" "docker requested but unavailable"
+else
+    record docker "SKIP" "docker unavailable"
 fi
 
 if [[ "${RUN_APP}" == "true" && "${FAILED}" -eq 0 ]]; then

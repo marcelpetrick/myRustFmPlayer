@@ -13,4 +13,8 @@ script prints its usage in its header comment and exits non-zero on failure.
 | [`green_commit.sh`](green_commit.sh) | Bump version, format, run the full pipeline, then commit and push only when green. |
 | [`import_ts_catalogs.py`](import_ts_catalogs.py) | Converts the upstream Qt `.ts` catalogs into `translations/<lang>/LC_MESSAGES/*.po`. |
 | [`ui_smoke.sh`](ui_smoke.sh) | Starts the binary headless under Xvfb with throw-away XDG dirs and saves a window screenshot. |
+| [`docker_check.sh`](docker_check.sh) | Builds the image and checks `--version`, `--self-check` and a headless screenshot inside the container. |
+| [`package_release.sh`](package_release.sh) | Builds the release archive, CycloneDX SBOM and SHA256SUMS and verifies the archive in a clean prefix. |
+| [`compare_code_size.sh`](compare_code_size.sh) | Counts production and test lines of rewrite and upstream under identical rules (JSON). |
+| [`measure_runtime.sh`](measure_runtime.sh) | Measures idle peak memory of both applications under Xvfb plus the binary size (JSON). |
 | [`install_system_deps.sh`](install_system_deps.sh) | Installs native build/runtime dependencies on Debian/Ubuntu or Arch/Manjaro. |
