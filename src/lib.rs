@@ -10,11 +10,15 @@
 pub mod app_credentials;
 pub mod cli;
 pub mod dependencies;
+pub mod download;
 pub mod http;
 pub mod i18n;
 pub mod lastfm;
 pub mod model;
+pub mod random;
 pub mod settings;
 pub mod storage;
 pub mod themes;
 pub mod version;
+pub mod work;
+pub mod youtube;
