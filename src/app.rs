@@ -11,7 +11,7 @@ use crate::http::UreqHttpClient;
 use crate::i18n::{SUPPORTED_LANGUAGES, tr, trf};
 use crate::lastfm::LastFmClient;
 use crate::library::{Column, retry_action};
-use crate::playback::{FfmpegAudioBackend, PlaybackService};
+use crate::playback::PlaybackService;
 use crate::settings::{AppSettings, YTDLP_BROWSER_CHOICES};
 use crate::storage::JsonTrackRepository;
 use crate::themes::{Rgb, ThemeMode};
@@ -48,7 +48,7 @@ pub fn production_services(settings: Arc<AppSettings>) -> Services {
         lastfm: Arc::new(LastFmClient::new(Arc::clone(&http))),
         http,
         runner: Arc::new(SystemCommandRunner),
-        playback: PlaybackService::new(Box::new(FfmpegAudioBackend::new())),
+        playback: PlaybackService::new(crate::playback::backend_from_environment()),
         desktop: Box::new(SystemDesktop),
         dependency_checker: Box::new(check_required_tools),
         credentials: lastfm_api_credentials(),

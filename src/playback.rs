@@ -526,6 +526,106 @@ impl PlaybackBackend for FfmpegAudioBackend {
     }
 }
 
+/// Backend without an audio device: it advances a clock in real time and
+/// reports the end of the track, so the full workflow (continuation, scrobbling)
+/// works in containers, CI and end-to-end tests. Selected with
+/// `MY_RUST_FM_PLAYER_AUDIO=null`.
+#[derive(Debug, Default)]
+pub struct SilentBackend {
+    started: Option<std::time::Instant>,
+    offset_ms: u64,
+    paused_at: Option<u64>,
+    duration_ms: u64,
+    finished_reported: bool,
+}
+
+impl SilentBackend {
+    /// A stopped backend.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl PlaybackBackend for SilentBackend {
+    fn play(&mut self, path: &Path) -> Result<(), PlaybackError> {
+        self.duration_ms = probe_duration_ms(path);
+        self.offset_ms = 0;
+        self.paused_at = None;
+        self.finished_reported = false;
+        self.started = Some(std::time::Instant::now());
+        Ok(())
+    }
+
+    fn pause(&mut self) {
+        if self.started.is_some() && self.paused_at.is_none() {
+            self.paused_at = Some(self.position_ms());
+        }
+    }
+
+    fn resume(&mut self) {
+        if let Some(position) = self.paused_at.take() {
+            self.offset_ms = position;
+            self.started = Some(std::time::Instant::now());
+        }
+    }
+
+    fn stop(&mut self) {
+        *self = Self::default();
+    }
+
+    fn seek(&mut self, position_ms: u64) -> Result<(), PlaybackError> {
+        if self.started.is_none() {
+            return Err(PlaybackError("No track is currently playing".into()));
+        }
+        self.offset_ms = position_ms.min(self.duration_ms);
+        self.started = Some(std::time::Instant::now());
+        if self.paused_at.is_some() {
+            self.paused_at = Some(self.offset_ms);
+        }
+        Ok(())
+    }
+
+    fn position_ms(&self) -> u64 {
+        if let Some(position) = self.paused_at {
+            return position;
+        }
+        self.started.map_or(0, |started| {
+            let elapsed = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            (self.offset_ms + elapsed).min(self.duration_ms)
+        })
+    }
+
+    fn duration_ms(&self) -> u64 {
+        self.duration_ms
+    }
+
+    fn set_volume(&mut self, _volume_percent: u8) {}
+
+    fn set_muted(&mut self, _muted: bool) {}
+
+    fn poll_events(&mut self) -> Vec<PlaybackEvent> {
+        if self.started.is_some()
+            && !self.finished_reported
+            && self.paused_at.is_none()
+            && self.position_ms() >= self.duration_ms
+        {
+            self.finished_reported = true;
+            return vec![PlaybackEvent::Finished];
+        }
+        Vec::new()
+    }
+}
+
+/// The backend selected by `MY_RUST_FM_PLAYER_AUDIO` (`null` = silent).
+#[must_use]
+pub fn backend_from_environment() -> Box<dyn PlaybackBackend> {
+    match std::env::var("MY_RUST_FM_PLAYER_AUDIO").as_deref() {
+        Ok("null") => Box::new(SilentBackend::new()),
+        _ => Box::new(FfmpegAudioBackend::new()),
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -726,6 +826,34 @@ pub(crate) mod tests {
             u64::try_from(samples).unwrap()
         );
         assert!(finished.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn silent_backend_simulates_playback() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = sine(dir.path());
+        let mut backend = SilentBackend::new();
+        assert!(backend.seek(5).is_err());
+        backend.pause();
+        backend.resume();
+        backend.play(&path).unwrap();
+        backend.set_volume(10);
+        backend.set_muted(true);
+        assert!(backend.duration_ms() > 900);
+        backend.pause();
+        let paused = backend.position_ms();
+        std::thread::sleep(Duration::from_millis(30));
+        assert_eq!(backend.position_ms(), paused);
+        assert!(backend.poll_events().is_empty());
+        backend.seek(200).unwrap();
+        assert_eq!(backend.position_ms(), 200);
+        backend.resume();
+        backend.seek(backend.duration_ms()).unwrap();
+        assert_eq!(backend.poll_events(), vec![PlaybackEvent::Finished]);
+        assert!(backend.poll_events().is_empty());
+        backend.stop();
+        assert_eq!(backend.position_ms(), 0);
+        let _ = backend_from_environment();
     }
 
     #[test]
