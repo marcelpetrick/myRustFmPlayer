@@ -1,0 +1,5 @@
+/target
+/pipeline-report
+*.profraw
+*.profdata
+lcov.info

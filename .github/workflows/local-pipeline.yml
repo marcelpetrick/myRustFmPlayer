@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Mirrors ./localPipeline.sh: CI runs exactly the script developers run locally.
+name: Local Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-pipeline:
+    name: Local pipeline replica
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt, llvm-tools-preview
+
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@v2.90.12
+        with:
+          tool: cargo-llvm-cov
+
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@v2.9.3
+
+      - name: Install system dependencies
+        run: tools/install_system_deps.sh
+
+      - name: Run local pipeline without GUI launch
+        run: ./localPipeline.sh --noRun --report-dir pipeline-report
+
+      - name: Upload pipeline report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: pipeline-report
+          path: pipeline-report
+          if-no-files-found: ignore

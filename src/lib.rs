@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Marcel Petrick <mail@marcelpetrick.it>
+
+//! `my_rust_fm_player` is the Rust rewrite of `myLastFmPlayer`.
+//!
+//! It turns a Last.fm loved-track history into a local, playable music library:
+//! tracks are discovered through the Last.fm Web API, resolved on YouTube through
+//! `yt-dlp`, downloaded locally and played back from one Slint interface.
+
+pub mod version;

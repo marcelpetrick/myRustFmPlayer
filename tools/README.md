@@ -1,0 +1,12 @@
+# Helper scripts
+
+Small, single-purpose scripts used by the pipeline and by contributors. Every
+script prints its usage in its header comment and exits non-zero on failure.
+
+| Script | Purpose |
+| --- | --- |
+| [`../localPipeline.sh`](../localPipeline.sh) | The complete quality gate; `--help` lists the stages. CI runs it unchanged. |
+| [`check_license_headers.sh`](check_license_headers.sh) | Fails when a source file lacks the `GPL-3.0-or-later` SPDX header. |
+| [`check_version.sh`](check_version.sh) | Verifies that `Cargo.toml`, `Cargo.lock` and the README agree on the version. |
+| [`bump_version.sh`](bump_version.sh) | `patch`/`minor`/`major`: raises the version in all those places at once. |
+| [`install_system_deps.sh`](install_system_deps.sh) | Installs native build/runtime dependencies on Debian/Ubuntu or Arch/Manjaro. |

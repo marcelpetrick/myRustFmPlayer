@@ -1,0 +1,28 @@
+[package]
+name = "my_rust_fm_player"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.100"
+description = "Rust drop-in replacement for myLastFmPlayer: Last.fm loved tracks, YouTube lookup, local downloads and playback."
+license = "GPL-3.0-or-later"
+authors = ["Marcel Petrick <mail@marcelpetrick.it>"]
+repository = "https://github.com/marcelpetrick/myRustFmPlayer"
+readme = "README.md"
+default-run = "my-rust-fm-player"
+
+[lib]
+name = "my_rust_fm_player"
+path = "src/lib.rs"
+
+[[bin]]
+name = "my-rust-fm-player"
+path = "src/main.rs"
+
+[dependencies]
+
+[dev-dependencies]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
