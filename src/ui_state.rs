@@ -133,8 +133,14 @@ pub struct UiState {
     pub library: Library,
     /// Preferences: Last.fm section.
     pub auth: AuthView,
-    /// Increases on every change so the glue can skip identical frames.
+    /// Increases on every change except timeline moves, so the glue can skip
+    /// identical frames and rebuild the table only when it may have changed.
     pub revision: u64,
+    /// Increases when the playback position or duration changes (every tick
+    /// while a track plays); kept apart so playback does not rebuild the table.
+    pub timeline_revision: u64,
+    /// Increases when the artist artwork changes, so it is decoded once.
+    pub artwork_revision: u64,
 }
 
 impl UiState {
@@ -288,6 +294,7 @@ impl UiState {
         self.artist_image = image.filter(|bytes| !bytes.is_empty());
         self.artist_page_url = page_url;
         self.artist_name = artist;
+        self.artwork_revision = self.artwork_revision.wrapping_add(1);
         self.touch();
     }
 
@@ -308,7 +315,7 @@ impl UiState {
     pub fn set_playback_timeline(&mut self, position_ms: u64, duration_ms: u64) {
         self.duration_ms = duration_ms;
         self.position_ms = position_ms.min(duration_ms);
-        self.touch();
+        self.timeline_revision = self.timeline_revision.wrapping_add(1);
     }
 
     /// Replace the library tracks.

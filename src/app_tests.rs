@@ -151,7 +151,7 @@ fn table_selection_sorting_filter_and_retry_button() {
         .borrow_mut()
         .ui
         .set_tracks(vec![Track::new("A", "1").unwrap(), failed.clone()]);
-    let mut revision = 0;
+    let mut revision = SyncState::default();
     sync(&f.window, &f.controller.borrow(), &mut revision);
     let shown = rows(&f.window);
     assert_eq!(shown.len(), 2);
@@ -336,11 +336,37 @@ fn ticking_and_artwork() {
         Some("https://a".into()),
         Some("A".into()),
     );
-    let mut revision = 0;
+    let mut revision = SyncState::default();
     sync(&f.window, &f.controller.borrow(), &mut revision);
     assert!(f.window.get_has_artist_image());
     assert_eq!(f.window.get_artist_title(), "Artist: A");
     sync(&f.window, &f.controller.borrow(), &mut revision);
+
+    // A timeline move (every tick during playback) updates only the timeline:
+    // the table model and the decoded artwork are kept as they are.
+    let rows = f.window.get_rows();
+    let image = f.window.get_artist_image();
+    let before = revision;
+    f.controller
+        .borrow_mut()
+        .ui
+        .set_playback_timeline(61_000, 120_000);
+    sync(&f.window, &f.controller.borrow(), &mut revision);
+    assert_ne!(revision, before);
+    assert!((f.window.get_position_ms() - 61_000.0).abs() < f32::EPSILON);
+    assert_eq!(f.window.get_position_text(), "1:01");
+    assert!(f.window.get_rows() == rows, "table model was rebuilt");
+    assert!(f.window.get_artist_image() == image);
+    f.controller
+        .borrow_mut()
+        .ui
+        .set_artist_image(None, None, None);
+    sync(&f.window, &f.controller.borrow(), &mut revision);
+    assert!(!f.window.get_has_artist_image());
+    assert!(
+        f.window.get_rows() != rows,
+        "a real change rebuilds the table"
+    );
     // The testing backend has no renderer: the screenshot must fail cleanly.
     let _ = save_screenshot(&f.window, &f.dir.path().join("shot.png"));
 }

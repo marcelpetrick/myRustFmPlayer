@@ -205,13 +205,41 @@ fn as_float(value: u64) -> f32 {
     value as f32
 }
 
-/// Copy the controller state into the window.
-pub fn sync(window: &MainWindow, controller: &AppController, last_revision: &mut u64) {
+/// The [`UiState`] revisions last copied into the
+/// window; `None` until the first sync, which copies everything.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct SyncState {
+    revision: Option<u64>,
+    timeline_revision: Option<u64>,
+    artwork_revision: Option<u64>,
+}
+
+fn sync_timeline(window: &MainWindow, ui: &crate::ui_state::UiState) {
+    window.set_duration_ms(as_float(ui.duration_ms));
+    window.set_position_ms(as_float(ui.position_ms));
+    window.set_position_text(shared(&format_playback_time(ui.position_ms)));
+    window.set_duration_text(shared(&format_playback_time(ui.duration_ms)));
+}
+
+/// Copy the controller state into the window. Timeline moves during playback
+/// only update the timeline; the table and the artwork are rebuilt only when
+/// their own state changed.
+pub fn sync(window: &MainWindow, controller: &AppController, last: &mut SyncState) {
     let ui = &controller.ui;
-    if ui.revision == *last_revision {
+    if last.timeline_revision != Some(ui.timeline_revision) {
+        last.timeline_revision = Some(ui.timeline_revision);
+        sync_timeline(window, ui);
+    }
+    if last.artwork_revision != Some(ui.artwork_revision) {
+        last.artwork_revision = Some(ui.artwork_revision);
+        let image = ui.artist_image.as_deref().and_then(decode_image);
+        window.set_has_artist_image(image.is_some());
+        window.set_artist_image(image.unwrap_or_default());
+    }
+    if last.revision == Some(ui.revision) {
         return;
     }
-    *last_revision = ui.revision;
+    last.revision = Some(ui.revision);
     window.set_window_title(shared(&format!("{PRODUCT_NAME} v{}", display_version())));
     if window.get_username().trim() != ui.username {
         window.set_username(shared(&ui.username));
@@ -299,16 +327,9 @@ pub fn sync(window: &MainWindow, controller: &AppController, last_revision: &mut
     window.set_play_enabled(ui.play_enabled());
     window.set_playback_active(ui.playback_active);
     window.set_playback_paused(ui.playback_paused);
-    window.set_duration_ms(as_float(ui.duration_ms));
-    window.set_position_ms(as_float(ui.position_ms));
-    window.set_position_text(shared(&format_playback_time(ui.position_ms)));
-    window.set_duration_text(shared(&format_playback_time(ui.duration_ms)));
     window.set_volume(f32::from(ui.volume));
     window.set_muted(ui.muted);
     window.set_randomize(ui.randomize);
-    let image = ui.artist_image.as_deref().and_then(decode_image);
-    window.set_has_artist_image(image.is_some());
-    window.set_artist_image(image.unwrap_or_default());
     let artist_label = tr("MainWindow", "Artist");
     window.set_artist_title(shared(&match &ui.artist_name {
         Some(name) => format!("{artist_label}: {name}"),
@@ -398,7 +419,7 @@ pub fn unlove_confirmation(
 
 /// Connect every window callback to the controller.
 #[allow(clippy::too_many_lines)] // one flat list of callback bindings reads best
-pub fn wire(window: &MainWindow, controller: &SharedController, revision: &Rc<RefCell<u64>>) {
+pub fn wire(window: &MainWindow, controller: &SharedController, revision: &Rc<RefCell<SyncState>>) {
     let weak = window.as_weak();
     let refresh = {
         let controller = Rc::clone(controller);
@@ -609,7 +630,7 @@ pub fn build(
             .set_size(slint::LogicalSize::new(width as f32, height as f32));
     }
     let controller = Rc::new(RefCell::new(AppController::new(services, ui)));
-    let revision = Rc::new(RefCell::new(u64::MAX));
+    let revision = Rc::new(RefCell::new(SyncState::default()));
     wire(&window, &controller, &revision);
     controller.borrow_mut().start();
     sync(&window, &controller.borrow(), &mut revision.borrow_mut());
@@ -622,7 +643,7 @@ pub fn start_ticking(window: &MainWindow, controller: &SharedController) -> slin
     let timer = slint::Timer::default();
     let weak = window.as_weak();
     let controller = Rc::clone(controller);
-    let mut revision = u64::MAX;
+    let mut revision = SyncState::default();
     timer.start(slint::TimerMode::Repeated, TICK_INTERVAL, move || {
         let mut controller = controller.borrow_mut();
         controller.tick();

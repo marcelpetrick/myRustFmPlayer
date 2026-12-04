@@ -97,7 +97,7 @@ fn wait_for(
     done: impl Fn(&MainWindow) -> bool,
 ) {
     let deadline = Instant::now() + Duration::from_secs(60);
-    let mut revision = 0;
+    let mut revision = app::SyncState::default();
     while Instant::now() < deadline {
         controller.borrow_mut().tick();
         app::sync(window, &controller.borrow(), &mut revision);
