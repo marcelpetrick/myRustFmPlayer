@@ -10,8 +10,10 @@
 #   my-rust-fm-player-<version>-x86_64-linux.tar.gz   binary, LICENSE, README
 #   my-rust-fm-player-<version>.cdx.json              CycloneDX SBOM of all crates
 #   SHA256SUMS                                        checksums of both files
-# Then installs the archive into a clean temporary prefix and runs --version and
-# --self-check from there, so a broken package never gets published.
+# Then installs the archive into a clean temporary prefix and runs --version,
+# --self-check and tools/legacy_replay.sh from there, so a broken package never
+# gets published. Set UPSTREAM_CHECKOUT to an upstream checkout to also reopen the
+# replayed library with upstream's storage code.
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -44,5 +46,8 @@ trap 'rm -rf "${prefix}"' EXIT
 tar -C "${prefix}" -xzf "${out}/${name}.tar.gz"
 "${prefix}/${name}/my-rust-fm-player" --version
 "${prefix}/${name}/my-rust-fm-player" --self-check
+# Existing-user workflow on legacy data with the installed binary; with
+# UPSTREAM_CHECKOUT set, the edited library is reopened by upstream's own code.
+tools/legacy_replay.sh "${prefix}/${name}/my-rust-fm-player" "${UPSTREAM_CHECKOUT:-}"
 printf 'release package ready in %s\n' "${out}"
 ls -l "${out}"

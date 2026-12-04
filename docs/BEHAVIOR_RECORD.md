@@ -42,6 +42,7 @@ check that replays it. "Rust result" is the outcome of the replay on this revisi
 | --- | --- | --- | --- | --- | --- |
 | Data dir layout | XDG_DATA_HOME set or not | app stores data | `$XDG_DATA_HOME/myLastFmPlayer/` or `~/.local/share/myLastFmPlayer/` with `tracks/`, `downloads/`, two caches, credentials | U `storage.py`; R `storage::tests::paths_follow_upstream_layout`, `default_data_dir_prefers_xdg` | pass |
 | Snapshot format | library written by upstream | rewrite loads and re-saves it | byte-identical JSON (`indent=2`, UTF-8, trailing newline) | U fixtures from `tools/generate_compat_fixtures.py`; R `tests/upstream_compat.rs` | pass (byte identity) |
+| Legacy round trip | library, journal, caches and credentials written by upstream | the packaged binary opens it, re-checks and saves it; upstream reopens it | upstream's `JsonTrackRepository` loads every track the rewrite saved | R `tools/legacy_replay.sh` (run by `package_release.sh` in the release workflow against upstream `bf2abcc`) | pass |
 | Journal format | work in progress | one result appended | `json.dumps` line with `", "`/`": "` separators, fsync | R `journal_lines_match_upstream_bytes` | pass (byte identity) |
 | Legacy `retry_count` | old library | load | read as download attempts | U `models.py`; R `from_value_applies_defaults_and_legacy_retry_count` | pass |
 | Missing audio file | track `Downloaded`, file deleted | load | becomes `Queued` (URL) or `Fetched` | R `missing_local_files_requeue_tracks` | pass |

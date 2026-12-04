@@ -23,6 +23,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check out the pinned upstream for the legacy-data replay
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: marcelpetrick/myLastFmPlayer
+          ref: bf2abccd8960037e2ee510424eebd31f7e83b437
+          path: upstream
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
@@ -35,6 +42,8 @@ jobs:
         run: tools/install_system_deps.sh
 
       - name: Build and verify the package
+        env:
+          UPSTREAM_CHECKOUT: upstream
         run: tools/package_release.sh dist
 
       - name: Upload package artifacts
