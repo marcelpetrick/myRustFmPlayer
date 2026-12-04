@@ -579,6 +579,21 @@ pub(crate) mod tests {
         assert_eq!(not_found.status, TrackStatus::NotFound);
         assert_eq!(not_found.lookup_attempts, 1);
 
+        let stale = Track {
+            youtube_url: Some("https://stale".into()),
+            error: Some("old".into()),
+            ..track("A", "B")
+        };
+        let missed = resolver(FakeRunner::new(vec![]))
+            .resolve_track(&stale, &CancelToken::new())
+            .unwrap();
+        assert_eq!(missed.youtube_url, None);
+        let found = resolver(FakeRunner::new(vec![("ytsearch1:A B", hit("https://y/a"))]))
+            .resolve_track(&stale, &CancelToken::new())
+            .unwrap();
+        assert_eq!(found.youtube_url.as_deref(), Some("https://y/a"));
+        assert_eq!(found.error, None);
+
         let failing = FakeRunner::new(vec![
             ("ytsearch1:A B", out(1, "", "HTTP 429")),
             ("ytsearch1:B", out(1, "", "")),
@@ -721,9 +736,15 @@ pub(crate) mod tests {
         assert_eq!(resolved[1].lookup_attempts, 1);
         assert_eq!(resolved[2], tracks[2]);
         assert_eq!(updates[0], ("B".into(), TrackStatus::Searching));
-        assert_eq!(progress[0], (0, "Searching 1/2: B - 2".into()));
-        assert_eq!(progress[1], (50, "No YouTube result 1/2: B - 2".into()));
-        assert_eq!(progress[3], (99, "Resolved 2/2: A - 1".into()));
+        assert_eq!(
+            progress,
+            vec![
+                (0, "Searching 1/2: B - 2".into()),
+                (50, "No YouTube result 1/2: B - 2".into()),
+                (50, "Searching 2/2: A - 1".into()),
+                (99, "Resolved 2/2: A - 1".into()),
+            ]
+        );
     }
 
     #[test]
@@ -762,6 +783,7 @@ pub(crate) mod tests {
             .save_tracks("u", &[track("A", "1"), track("B", "2")])
             .unwrap();
         let runner = FakeRunner::new(vec![("ytsearch1:A 1", hit("https://y/1"))]);
+        let mut journaled = Vec::new();
         let merged = resolver(runner)
             .resolve_and_store_tracks(
                 "u",
@@ -772,9 +794,15 @@ pub(crate) mod tests {
                 },
                 &CancelToken::new(),
                 &mut |_, _| {},
-                &mut |_| {},
+                &mut |update| {
+                    if update.artist == "A" {
+                        journaled.push(repository.load_tracks("u").unwrap()[0].status);
+                    }
+                },
             )
             .unwrap();
+        // Only final results are journaled, never the transient `Searching`.
+        assert_eq!(journaled, vec![TrackStatus::Fetched, TrackStatus::Queued]);
         assert_eq!(merged[0].status, TrackStatus::Queued);
         assert_eq!(merged[1].status, TrackStatus::NotFound);
         assert_eq!(repository.load_lookup_cache().unwrap().len(), 2);

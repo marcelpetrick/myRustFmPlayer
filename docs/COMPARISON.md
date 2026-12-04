@@ -2,39 +2,85 @@
 
 Machine-readable data: [`comparison.json`](comparison.json). Regenerate the numbers with
 `tools/compare_code_size.sh ../myLastFmPlayer` and
-`tools/measure_runtime.sh target/release/my-rust-fm-player <upstream my-lastfm-player>`.
+`tools/measure_runtime.sh target/release/my-rust-fm-player <upstream my-lastfm-player>`;
+screenshots, startup time and idle CPU with
+`tools/compare_look_and_feel.sh <upstream my-lastfm-player>`.
 
 ## Revisions and environment
 
 | Item | Upstream | Rewrite |
 | --- | --- | --- |
-| Revision | `bf2abcc` (v0.0.214) | `main` at the commit carrying this report |
+| Revision | `bf2abcc` (v0.0.214) | `42aeaef` (v0.4.2) at measurement time |
 | Toolchain | Python 3.14.10, PyQt6 6.12.1 | rustc 1.100.1, Slint 1.19.1 |
-| Machine | Manjaro Linux x86_64 (same host for both) | same |
+| Machine | Intel i9-12900H (20 threads), 31 GiB RAM, Manjaro Linux x86_64 (same host for both) | same |
 | Display | Xvfb 1280×900×24, empty XDG profile | same |
 
 ## Performance and resources
 
 | Measure | Upstream | Rewrite | Change |
 | --- | --- | --- | --- |
-| Idle peak RSS after start (median of 3) | 83 MiB | 37 MiB | −55 % |
-| Deliverable | wheel + Python 3.14 + PyQt6/Qt 6 runtime | one 25.3 MB static-ish binary (+ system ALSA/fontconfig/xkbcommon) | — |
+| Idle peak RSS after start (median of 3) | 83 MiB | 36 MiB | −57 % |
+| Time to first window (median of 3; runs) | 220 ms (176–531) | 270 ms (258–453) | no meaningful difference |
+| Idle CPU, 10 s after the window settled (median of 3, one core = 100 %) | 0.4 % | 0.1 % | −0.3 points |
+| Deliverable | wheel + Python 3.14 + PyQt6/Qt 6 runtime | one 25.3 MB (25 297 600 bytes) static-ish binary (+ system ALSA/fontconfig/xkbcommon) | — |
 | Container image | — | 732 MB (Debian trixie, ffmpeg, Noto CJK + emoji fonts, Xvfb) | — |
 
 Throughput of lookups and downloads is bounded by `yt-dlp` and the network in both
 programs; both use the same 1–5 process limit, so no difference is claimed.
+Time to first window is measured until the top-level window with the application title
+exists on the X server; startup and idle CPU use the populated demo library (light,
+English) with a stub `yt-dlp`, so both programs sit in the same "Searching" state.
 
 ## Code size (non-blank lines, identical rules)
 
 | Part | Upstream | Rewrite | Change |
 | --- | --- | --- | --- |
-| Production | 7 468 (Python) | 10 381 (Rust + Slint) | +39 % |
-| Tests | 14 390 | 5 152 | −64 % |
+| Production | 7 468 (Python) | 10 612 (Rust + Slint) | +42 % |
+| Tests | 14 390 | 5 432 | −62 % |
 
 Moved into dependencies: HTTP (`ureq`), audio output (`rodio`/`cpal`), image decoding
 (`image`), UI toolkit (Slint). Upstream's large test volume comes from its mutation-
 testing suites (99.8 % mutation score); the rewrite reaches 96.8 % line coverage with
 unit, integration (byte-level compatibility) and end-to-end tests.
+
+## Look and feel
+
+Produced by `tools/compare_look_and_feel.sh`: each program runs under its own Xvfb
+(1280×900) with the same demo library, settings (`[window]` 1120×720, upstream's default
+size) and a stub `yt-dlp`; the screen is captured 6 s after the window appears. Upstream
+left, rewrite right.
+
+![Light theme, English](media/compare-light-en.png)
+![Dark theme, English](media/compare-dark-en.png)
+![Light theme, German](media/compare-light-de.png)
+
+Parity: same menus (Main/Language/Help), username row with Fetch/Pause/Stop, playlist
+count, dependency line with Stop YouTube, filter with Reset/Retry, the five-column table
+(Artist, Title, Loved at, Status, File), Playback group (Play/Pause/Stop/Next, position
+slider, volume, Mute, Randomize), the three stage progress bars with Clear log, the log
+panel and the status bar; log lines and German texts match word for word (both leave the
+status name "Searching" untranslated inside log lines). No artwork is shown in either
+while nothing plays.
+
+Differences:
+
+* Fixed after the first comparison run (the images above show the fixed state):
+  the dark theme's menu bar was dark on dark (Slint's built-in menu now follows the theme
+  through `Palette.color-scheme`); the dependency status emoji rendered grey (a coloured
+  dot now carries the status, because the software renderer draws colour emoji
+  monochrome); German progress bars said "Idle" at startup (the language is now applied
+  before the labels are created); the sort indicator now uses Qt's ▲/▼ convention.
+* Remaining: 🟢/🔴 inside log lines are still grey glyphs in the rewrite.
+* Layout split: the rewrite gives the table about four rows and the log less height;
+  upstream at the same window size shows only about 1½ table rows and a taller log.
+* Table rendering: upstream has cell grid lines and scrollbar arrow buttons; the rewrite
+  has alternating row shading, cell padding, no grid and a thin scrollbar. 
+* Fonts: same sans family, the rewrite renders slightly larger text and taller menu and
+  button rows; slider handles are round instead of square.
+* Upstream's dark filter placeholder is nearly invisible; the rewrite's is readable.
+* Dialogs (Preferences, About, Unlove) are panels inside the main window instead of
+  separate windows ([D1](BEHAVIOR_RECORD.md)); About and feedback texts are plain text
+  instead of HTML ([D7](BEHAVIOR_RECORD.md)). Neither shows in these idle screenshots.
 
 ## Effort
 

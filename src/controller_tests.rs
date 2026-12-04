@@ -394,7 +394,9 @@ fn fetch_runs_the_whole_pipeline() {
     assert!(h.has_feedback("Starting fresh Last.fm fetch for me; 2 tracks expected."));
     assert!(h.has_feedback("Fetch progress for me: 1 tracks are visible now."));
     assert!(h.has_feedback("Starting automatic YouTube lookup"));
-    assert!(h.has_feedback("Download run for me finished"));
+    assert!(h.has_feedback("Fetched and stored 2 tracks for me."));
+    assert!(h.has_feedback("Resolved YouTube URLs for 2/2 tracks; 0 were not found."));
+    assert!(h.has_feedback("Download run for me finished: 2/2 tracks downloaded, 0 failed."));
     assert!(h.has_feedback("All background work is finished; controls are enabled again."));
     assert!(h.controller.ui.fetch_enabled);
     assert_eq!(h.controller.ui.stages[0].value, 100);
@@ -654,6 +656,7 @@ fn not_found_failed_and_retry_paths() {
     let failed = tracks.iter().find(|t| t.artist == "C").unwrap().clone();
     assert_eq!(failed.status, TrackStatus::Failed);
     assert_eq!(failed.download_attempts, 3);
+    assert!(h.has_feedback("Resolved YouTube URLs for 1/2 tracks; 1 were not found."));
     h.controller.select(Some(&failed.cache_key()));
     h.controller.retry_selected();
     assert!(h.has_feedback("Retrying download for C - fail."));
@@ -693,6 +696,7 @@ fn not_found_failed_and_retry_paths() {
         searches(&h) > before,
         "a manual retry of an exhausted Not found track must search again"
     );
+    assert!(h.has_feedback("No queued tracks are ready for download."));
     assert_eq!(
         h.repo()
             .load_tracks("me")
@@ -1221,6 +1225,9 @@ fn candidate_helpers() {
     assert!(!has_download_candidates(&[
         queued.with_status(TrackStatus::Failed, None)
     ]));
+    assert!(!has_lookup_candidates(&[
+        fetched.with_status(TrackStatus::Downloaded, None)
+    ]));
     // Only the failure path is exercised: a real launch would open windows.
     assert!(!spawn_detached("/nonexistent/program", &[]));
 }
@@ -1243,4 +1250,526 @@ fn restored_username_is_the_committed_identity() {
     h.controller.load_cached_tracks_for_entered_username();
     h.settle();
     assert!(h.has_feedback("Track update from me: A - 1 is now Searching."));
+}
+
+fn ui_track(h: &Harness, artist: &str) -> Track {
+    h.controller
+        .ui
+        .library
+        .tracks()
+        .iter()
+        .find(|t| t.artist == artist)
+        .cloned()
+        .unwrap_or_else(|| panic!("no visible track by {artist}"))
+}
+
+fn not_found_elsewhere() -> Track {
+    Track::new("Z", "9")
+        .unwrap()
+        .with_status(TrackStatus::NotFound, None)
+}
+
+fn lookup_cache_has(h: &Harness, track: &Track) -> bool {
+    h.repo()
+        .load_lookup_cache()
+        .unwrap()
+        .contains_key(&track.cache_key())
+}
+
+#[test]
+fn recheck_resets_every_stuck_field_and_clears_not_found_cache() {
+    let mut h = harness(Options {
+        username: "me",
+        prepare: Box::new(|repository, _| {
+            let missing = Track {
+                youtube_url: Some("https://y/a".into()),
+                lookup_attempts: 3,
+                ..Track::new("A", "1")
+                    .unwrap()
+                    .with_status(TrackStatus::NotFound, Some("gone".into()))
+            };
+            let failed = Track {
+                youtube_url: Some("https://y/b".into()),
+                lookup_attempts: 1,
+                ..Track::new("B", "2")
+                    .unwrap()
+                    .with_status(TrackStatus::Failed, Some("403".into()))
+            };
+            let lookup_failed = Track::new("C", "3")
+                .unwrap()
+                .with_status(TrackStatus::LookupFailed, Some("boom".into()));
+            repository
+                .save_lookup_cache(&[not_found_elsewhere()])
+                .unwrap();
+            repository
+                .save_tracks("me", &[missing, failed, lookup_failed])
+                .unwrap();
+        }),
+        ..Options::default()
+    });
+    h.controller.start();
+    // The UI shows the reset library before any worker result is applied.
+    let a = ui_track(&h, "A");
+    assert_eq!(
+        (a.status, a.youtube_url, a.lookup_attempts, a.error),
+        (TrackStatus::Fetched, None, 0, None)
+    );
+    let b = ui_track(&h, "B");
+    assert_eq!(
+        (
+            b.status,
+            b.youtube_url.as_deref(),
+            b.lookup_attempts,
+            b.error
+        ),
+        (TrackStatus::Queued, Some("https://y/b"), 1, None)
+    );
+    let c = ui_track(&h, "C");
+    assert_eq!((c.status, c.error), (TrackStatus::Fetched, None));
+    assert!(h.has_feedback("Re-checking 1 not-found and 2 failed tracks from the last run."));
+    assert!(h.has_feedback("Starting YouTube lookup for me"));
+    h.settle();
+    assert!(
+        !lookup_cache_has(&h, &not_found_elsewhere()),
+        "not-found tracks in the library clear every cached Not found lookup"
+    );
+}
+
+#[test]
+fn recheck_of_failed_lookups_searches_without_clearing_not_found_cache() {
+    let mut h = harness(Options {
+        username: "me",
+        prepare: Box::new(|repository, _| {
+            repository
+                .save_lookup_cache(&[not_found_elsewhere()])
+                .unwrap();
+            let lookup_failed = Track::new("C", "3")
+                .unwrap()
+                .with_status(TrackStatus::LookupFailed, None);
+            repository.save_tracks("me", &[lookup_failed]).unwrap();
+        }),
+        ..Options::default()
+    });
+    h.controller.start();
+    assert!(h.has_feedback("Re-checking 0 not-found and 1 failed tracks from the last run."));
+    assert!(h.has_feedback("Starting YouTube lookup for me"));
+    assert!(!h.has_feedback("Starting downloads for me"));
+    h.settle();
+    assert!(
+        lookup_cache_has(&h, &not_found_elsewhere()),
+        "without not-found tracks the cached Not found lookups stay"
+    );
+}
+
+#[test]
+fn recheck_of_failed_downloads_only_downloads() {
+    let audio = tempfile::TempDir::new().unwrap();
+    let audio_dir = audio.path().to_path_buf();
+    let mut h = harness(Options {
+        username: "me",
+        prepare: Box::new(move |repository, _| {
+            let failed = Track {
+                youtube_url: Some("https://y/b".into()),
+                ..Track::new("B", "2")
+                    .unwrap()
+                    .with_status(TrackStatus::Failed, None)
+            };
+            // A finished track without a URL is no lookup candidate.
+            let done = Track {
+                youtube_url: None,
+                ..downloaded_track(&audio_dir, "D")
+            };
+            repository.save_tracks("me", &[failed, done]).unwrap();
+        }),
+        ..Options::default()
+    });
+    h.controller.start();
+    assert!(h.has_feedback("Starting downloads for me"));
+    assert!(!h.has_feedback("Starting YouTube lookup"));
+    h.settle();
+}
+
+#[test]
+fn retry_resets_the_track_for_its_failed_stage() {
+    let mut h = harness(Options::default());
+    h.controller.username_edited("me");
+    h.controller.commit_workflow_username("me");
+    let lookup_failed = Track {
+        youtube_url: Some("https://y/l".into()),
+        lookup_attempts: 2,
+        ..Track::new("L", "x")
+            .unwrap()
+            .with_status(TrackStatus::LookupFailed, Some("e".into()))
+    };
+    let failed = Track {
+        youtube_url: Some("https://y/fail".into()),
+        lookup_attempts: 1,
+        ..Track::new("F", "f")
+            .unwrap()
+            .with_status(TrackStatus::Failed, Some("403".into()))
+    };
+    h.repo()
+        .save_tracks("me", &[lookup_failed.clone(), failed.clone()])
+        .unwrap();
+    h.controller.retry_track(&lookup_failed.cache_key());
+    assert!(h.has_feedback("Retrying YouTube check for L - x."));
+    assert!(h.controller.ui.youtube_active);
+    let l = ui_track(&h, "L");
+    assert_eq!(
+        (l.status, l.youtube_url, l.lookup_attempts, l.error),
+        (TrackStatus::Fetched, None, 0, None)
+    );
+    h.settle();
+    h.controller.retry_track(&failed.cache_key());
+    assert!(h.has_feedback("Retrying download for F - f."));
+    let f = ui_track(&h, "F");
+    assert_eq!(
+        (
+            f.status,
+            f.youtube_url.as_deref(),
+            f.lookup_attempts,
+            f.error
+        ),
+        (TrackStatus::Queued, Some("https://y/fail"), 1, None)
+    );
+    h.settle();
+}
+
+#[test]
+fn committing_another_name_without_editing_cancels_the_old_work() {
+    let mut h = harness(Options {
+        username: "me",
+        prepare: Box::new(|repository, _| {
+            let missing = Track::new("A", "1")
+                .unwrap()
+                .with_status(TrackStatus::NotFound, None);
+            repository.save_tracks("me", &[missing]).unwrap();
+        }),
+        ..Options::default()
+    });
+    h.controller.start();
+    h.controller.commit_workflow_username("other");
+    assert!(h.has_feedback("Stopping background work for me; completed items remain saved."));
+    h.controller.commit_workflow_username("me");
+    // The cancelled startup worker belongs to an older generation.
+    h.controller.fetch_loved_tracks();
+    assert!(!h.has_feedback("Background work is already running for me."));
+    h.settle();
+}
+
+#[test]
+fn running_downloads_block_duplicate_fetch_and_unlove_but_not_a_new_generation() {
+    let mut h = harness(Options::default());
+    h.connect();
+    h.runner.block_downloads.store(true, Ordering::SeqCst);
+    h.controller.username_edited("me");
+    h.controller.fetch_loved_tracks();
+    assert!(h.controller.tick_until(Duration::from_secs(10), |c| {
+        c.has_active_kind(WorkerKind::Download, "me")
+    }));
+    assert!(h.controller.tick_until(Duration::from_secs(10), |c| {
+        c.workers.len() == 1 && c.has_active_kind(WorkerKind::Download, "me")
+    }));
+    assert!(
+        !h.controller.ui.fetch_enabled,
+        "controls stay disabled while a worker runs"
+    );
+    assert!(!h.has_feedback("All background work is finished"));
+    h.controller.fetch_loved_tracks();
+    assert!(h.has_feedback("Background work is already running for me."));
+    assert!(
+        h.controller
+            .unlove_availability()
+            .reason
+            .contains("Wait until fetching")
+    );
+    // Leaving and re-entering the name starts a new generation.
+    h.controller.username_edited("mex");
+    h.controller.username_edited("me");
+    assert!(h.controller.load_cached_tracks_for_entered_username());
+    h.runner.block_downloads.store(false, Ordering::SeqCst);
+    h.settle();
+    assert!(
+        !h.has_feedback("Download run for me finished"),
+        "results of the cancelled generation must be ignored"
+    );
+}
+
+#[test]
+fn preflight_blocks_cached_load_and_is_cancelled_by_a_name_change() {
+    let mut h = harness(Options {
+        prepare: Box::new(|repository, _| {
+            repository
+                .save_tracks(
+                    "me",
+                    &[Track::new("A", "1").unwrap(), Track::new("B", "2").unwrap()],
+                )
+                .unwrap();
+        }),
+        ..Options::default()
+    });
+    h.controller.username_edited("me");
+    h.controller.fetch_loved_tracks();
+    assert!(h.has_feedback("Found 2 cached tracks for me; checking Last.fm before using them."));
+    assert!(!h.controller.load_cached_tracks_for_entered_username());
+    assert!(h.controller.ui.library.tracks().is_empty());
+    h.controller.username_edited("other");
+    assert!(h.has_feedback("Stopping background work for me; completed items remain saved."));
+    h.settle();
+
+    let mut empty = harness(Options {
+        prepare: Box::new(|repository, _| repository.save_tracks("me", &[]).unwrap()),
+        ..Options::default()
+    });
+    empty.controller.username_edited("me");
+    assert!(!empty.controller.load_cached_tracks_for_entered_username());
+    assert!(!empty.has_feedback("cached tracks for me"));
+    empty.controller.fetch_loved_tracks();
+    assert!(!empty.has_feedback("Found 0 cached tracks"));
+    empty.settle();
+}
+
+#[test]
+fn matching_cache_starts_lookup_only_for_loaded_tracks() {
+    let seed: Prepare = Box::new(|repository, _| {
+        repository
+            .save_tracks(
+                "me",
+                &[Track::new("A", "1").unwrap(), Track::new("B", "2").unwrap()],
+            )
+            .unwrap();
+    });
+    let mut h = harness(Options {
+        prepare: seed,
+        ..Options::default()
+    });
+    h.controller.username_edited("me");
+    h.controller.fetch_loved_tracks();
+    h.settle();
+    assert!(h.has_feedback("cached track count matches"));
+    assert!(h.has_feedback("Starting automatic YouTube lookup for 2 fetched tracks."));
+
+    let mut broken = harness(Options {
+        prepare: Box::new(|repository, _| {
+            repository
+                .save_tracks(
+                    "me",
+                    &[Track::new("A", "1").unwrap(), Track::new("B", "2").unwrap()],
+                )
+                .unwrap();
+        }),
+        ..Options::default()
+    });
+    broken.controller.username_edited("me");
+    broken.controller.fetch_loved_tracks();
+    std::fs::write(broken.repo().lookup_cache_path(), b"{ not json").unwrap();
+    broken.settle();
+    assert!(broken.has_feedback("cached track count matches"));
+    assert!(broken.controller.ui.error_indicator.is_some());
+    assert!(broken.controller.ui.library.tracks().is_empty());
+    assert!(!broken.has_feedback("Starting automatic YouTube lookup"));
+}
+
+#[test]
+fn name_change_during_fetch_releases_the_fetch() {
+    let mut h = harness(Options {
+        prepare: Box::new(|repository, _| {
+            repository
+                .save_tracks("other", &[Track::new("O", "1").unwrap()])
+                .unwrap();
+        }),
+        ..Options::default()
+    });
+    h.controller.username_edited("me");
+    h.controller.fetch_loved_tracks();
+    assert!(
+        h.controller
+            .tick_until(Duration::from_secs(5), |c| c.active_fetch.is_some())
+    );
+    h.controller.username_edited("other");
+    assert!(h.controller.load_cached_tracks_for_entered_username());
+    assert_eq!(h.controller.ui.library.tracks().len(), 1);
+    h.settle();
+}
+
+#[test]
+fn stopping_youtube_work_leaves_the_fetch_running() {
+    let mut h = harness(Options::default());
+    h.controller.username_edited("me");
+    h.controller.fetch_loved_tracks();
+    assert!(
+        h.controller
+            .tick_until(Duration::from_secs(5), |c| c.active_fetch.is_some())
+    );
+    h.controller.stop_youtube_work();
+    assert!(!h.controller.ui.youtube_stopping);
+    h.settle();
+    assert!(!h.has_feedback("Stopped fetch for me"));
+    assert_eq!(h.repo().load_tracks("me").unwrap().len(), 2);
+}
+
+#[test]
+fn unlove_removes_only_that_track_and_waits_for_a_committed_name() {
+    let mut h = harness(Options::default());
+    h.connect();
+    h.controller.username_edited("me");
+    h.controller.commit_workflow_username("me");
+    let (a, b) = (Track::new("A", "1").unwrap(), Track::new("B", "2").unwrap());
+    h.repo()
+        .save_tracks("me", &[a.clone(), b.clone(), Track::new("C", "3").unwrap()])
+        .unwrap();
+    h.controller.unlove_track(&a.cache_key());
+    h.settle();
+    let names = |tracks: &[Track]| tracks.iter().map(|t| t.artist.clone()).collect::<Vec<_>>();
+    assert_eq!(names(h.controller.ui.library.tracks()), vec!["B", "C"]);
+    assert_eq!(names(&h.repo().load_tracks("me").unwrap()), vec!["B", "C"]);
+
+    h.controller.unlove_track(&b.cache_key());
+    // Edited back to the same text, but not committed yet.
+    h.controller.username_edited("mex");
+    h.controller.username_edited("me");
+    h.settle();
+    assert!(h.has_feedback("Unloved B - 2 on Last.fm."));
+    assert!(h.controller.ui.library.tracks().is_empty());
+    assert_eq!(names(&h.repo().load_tracks("me").unwrap()), vec!["C"]);
+}
+
+#[test]
+fn theme_and_sort_changes_bump_the_ui_revision() {
+    let mut h = harness(Options::default());
+    let before = h.controller.ui.revision;
+    h.controller.set_theme(crate::themes::ThemeMode::Dark);
+    let after_theme = h.controller.ui.revision;
+    assert!(after_theme > before);
+    h.controller.sort_by(Column::Title);
+    let after_sort = h.controller.ui.revision;
+    assert!(after_sort > after_theme);
+    h.controller.set_filter("x");
+    assert!(h.controller.ui.revision > after_sort);
+}
+
+#[test]
+fn authentication_steps_bump_the_ui_revision() {
+    let mut h = harness(Options::default());
+    h.controller.start();
+    let mut last = h.controller.ui.revision;
+    let mut bumped = |h: &Harness, step: &str| {
+        let now = h.controller.ui.revision;
+        assert!(now > last, "{step} must bump the UI revision");
+        last = now;
+    };
+    h.controller.open_preferences();
+    bumped(&h, "open_preferences");
+    h.controller.authenticate();
+    bumped(&h, "authenticate");
+    h.settle();
+    bumped(&h, "auth started");
+    h.controller.confirm_authorization();
+    bumped(&h, "confirm");
+    h.settle();
+    bumped(&h, "auth completed");
+
+    let mut unconfigured = harness(Options {
+        credentials: credentials_from(|_| Some(String::new())),
+        ..Options::default()
+    });
+    unconfigured.controller.start();
+    let before = unconfigured.controller.ui.revision;
+    unconfigured.controller.open_preferences();
+    assert!(unconfigured.controller.ui.revision > before);
+}
+
+type Params = Arc<Mutex<Vec<(String, Option<String>, Option<String>)>>>;
+
+#[test]
+fn scrobble_parameters_threshold_and_timeline() {
+    let params: Params = Arc::default();
+    let recorded = Arc::clone(&params);
+    let mut h = harness(Options {
+        route: Box::new(move |url, query| {
+            let get = |key: &str| {
+                query
+                    .iter()
+                    .find(|(k, _)| *k == key)
+                    .map(|(_, v)| (*v).to_owned())
+            };
+            if let Some(method @ ("track.scrobble" | "track.updateNowPlaying")) =
+                get("method").as_deref()
+            {
+                recorded.lock().unwrap().push((
+                    method.to_owned(),
+                    get("timestamp").or_else(|| get("timestamp[0]")),
+                    get("duration").or_else(|| get("duration[0]")),
+                ));
+            }
+            lastfm_route()(url, query)
+        }),
+        ..Options::default()
+    });
+    h.connect();
+    h.controller.username_edited("me");
+    h.controller.commit_workflow_username("me");
+    let dir = h.dir.path().to_path_buf();
+    let gone = Track {
+        local_path: Some(dir.join("gone.webm").to_string_lossy().into_owned()),
+        youtube_url: Some("https://y/g".into()),
+        status: TrackStatus::Downloaded,
+        ..Track::new("G", "g").unwrap()
+    };
+    h.controller.ui.set_tracks(vec![gone.clone()]);
+    h.controller.select(Some(&gone.cache_key()));
+    h.controller.play_selected_track();
+    assert!(
+        h.has_feedback("Preparing G - g for playback."),
+        "a downloaded track whose file vanished is prepared, not played"
+    );
+    h.settle();
+    h.controller.stop_playback();
+
+    h.controller
+        .ui
+        .set_tracks(vec![downloaded_track(&dir, "A")]);
+    h.controller.select(None);
+    h.controller.play_selected_track();
+    h.position.store(5_000, Ordering::SeqCst);
+    h.controller.tick();
+    assert_eq!(h.controller.ui.position_ms, 5_000);
+    // Exactly the threshold (0.33 of 30 s) is enough.
+    h.position.store(9_900, Ordering::SeqCst);
+    h.controller.tick();
+    assert!(h.has_feedback("Submitting Last.fm scrobble for A - t."));
+    h.settle();
+    let params = params.lock().unwrap().clone();
+    let now_playing = params
+        .iter()
+        .rfind(|(method, _, _)| method == "track.updateNowPlaying")
+        .expect("now playing sent");
+    assert_eq!(now_playing.2.as_deref(), Some("30"));
+    let scrobble = params
+        .iter()
+        .find(|(method, _, _)| method == "track.scrobble")
+        .expect("scrobble sent");
+    assert_eq!(scrobble.2.as_deref(), Some("30"));
+    let timestamp: i64 = scrobble.1.as_deref().unwrap().parse().unwrap();
+    assert!(
+        timestamp > 1_600_000_000,
+        "timestamp is the real start time"
+    );
+}
+
+#[test]
+fn reentering_the_committed_name_keeps_the_library() {
+    let mut h = harness(Options {
+        prepare: Box::new(|repository, _| {
+            repository
+                .save_tracks("me", &[Track::new("A", "1").unwrap()])
+                .unwrap();
+        }),
+        ..Options::default()
+    });
+    h.enter("me");
+    assert_eq!(h.controller.ui.library.tracks().len(), 1);
+    h.controller.username_edited(" me ");
+    assert_eq!(h.controller.ui.library.tracks().len(), 1);
+    assert!(h.controller.ui.fetch_enabled);
 }

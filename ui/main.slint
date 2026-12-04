@@ -6,7 +6,7 @@
 // panel with artist artwork, three progress stages, feedback log and status bar.
 // Static texts use the upstream translation contexts through @tr("Context" => ...).
 
-import { ListView, ScrollView } from "std-widgets.slint";
+import { ListView, ScrollView, Palette } from "std-widgets.slint";
 import { Theme, TooltipState, Label, Button, LineEdit, CheckBox, Slider, ProgressBar, GroupBox, ChoiceBox, SpinBox } from "widgets.slint";
 
 export { Theme }
@@ -55,7 +55,8 @@ component HeaderCell {
                 overflow: elide;
             }
             Text {
-                text: root.sort-state == 1 ? "▲" : root.sort-state == 2 ? "▼" : "";
+                // Qt's convention, as upstream shows it: ▼ ascending, ▲ descending.
+                text: root.sort-state == 1 ? "▼" : root.sort-state == 2 ? "▲" : "";
                 color: Theme.button-text;
                 font-size: 9px;
                 vertical-alignment: center;
@@ -230,6 +231,13 @@ export component MainWindow inherits Window {
     min-width: 640px;
     min-height: 560px;
     background: Theme.window;
+
+    // Built-in elements (menu bar, popup menus) follow Slint's palette.
+    function apply-color-scheme() {
+        Palette.color-scheme = root.theme-index == 1 ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => { root.apply-color-scheme(); }
+    changed theme-index => { root.apply-color-scheme(); }
     default-font-size: Theme.font-size;
 
     in property <string> window-title: "myRustFmPlayer";
@@ -455,7 +463,20 @@ export component MainWindow inherits Window {
                         spacing: 6px;
                         Label { text: root.track-count-text; }
                         Rectangle { horizontal-stretch: 1; }
-                        Label { text: root.dependency-text; horizontal-alignment: right; }
+                        // The software renderer draws colour emoji in grey, so the
+                        // status colour of upstream's 🟢/🔴 is drawn as a dot.
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: end;
+                            Rectangle {
+                                width: 10px;
+                                height: 10px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 5px;
+                                background: root.dependency-ok ? #2ea043 : #d93025;
+                            }
+                            Label { text: root.dependency-text; horizontal-alignment: right; }
+                        }
                         Button {
                             text: root.youtube-text;
                             tooltip: @tr("MainWindow" => "Stop or resume YouTube checks and downloads");

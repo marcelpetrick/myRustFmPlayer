@@ -276,6 +276,8 @@ mod tests {
             trf("MainWindow", "Playlist: {count} titles", &[("count", "3")]),
             translate_in("de", "MainWindow", "Playlist: {count} titles").replace("{count}", "3")
         );
+        // Values whose placeholder the source lacks must not force the fallback.
+        assert_eq!(trf("MainWindow", "Fetch", &[("unused", "1")]), "Abrufen");
         assert_eq!(set_language("xx"), "en");
         assert_eq!(tr("MainWindow", "Fetch"), "Fetch");
         assert_eq!(translate_in("zh", "MainWindow", "Fetch"), "获取");

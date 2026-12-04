@@ -497,6 +497,30 @@ mod tests {
     }
 
     #[test]
+    fn system_runner_waits_for_late_output_and_reports_signals() {
+        let runner = SystemCommandRunner;
+        let run = |script: &str, timeout_ms: u64| {
+            runner
+                .run(
+                    &command(&["sh", "-c", script]),
+                    &CancelToken::new(),
+                    Duration::from_millis(timeout_ms),
+                )
+                .unwrap()
+        };
+        // A grandchild writing after the leader exited is still read in time.
+        let late = run("echo early; (sleep 0.3; echo late) & exit 0", 10_000);
+        assert_eq!(late.stdout, "early\nlate\n");
+        // Only stdout stays open: reading still ends with the timeout.
+        let started = Instant::now();
+        let held = run("echo early; sleep 8 2>&- & exit 0", 500);
+        assert_eq!(held.stdout, "early\n");
+        assert!(started.elapsed() < Duration::from_secs(5));
+        // A signal death has no exit code.
+        assert_eq!(run("kill -9 $$", 10_000).status, -1);
+    }
+
+    #[test]
     fn run_bounded_survives_a_panicking_item() {
         let mut done = Vec::new();
         let started = run_bounded(

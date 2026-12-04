@@ -519,6 +519,9 @@ mod tests {
         let downloaded = t.increment_download_attempt(None);
         assert_eq!(downloaded.download_attempts, 1);
         assert_eq!(downloaded.error, None);
+        let replaced = failed.increment_download_attempt(Some("new".into()));
+        assert_eq!(replaced.error.as_deref(), Some("new"));
+        assert_eq!(failed.increment_download_attempt(None).error, None);
         // Hostile saved counters saturate instead of overflowing.
         let maxed = Track {
             lookup_attempts: u32::MAX,

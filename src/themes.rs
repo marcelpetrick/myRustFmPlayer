@@ -177,6 +177,8 @@ mod tests {
             assert!(!mode.label().is_empty());
         }
         assert_eq!(ThemeMode::parse("neon"), None);
+        let labels: Vec<&str> = ThemeMode::ALL.into_iter().map(ThemeMode::label).collect();
+        assert_eq!(labels, ["Light", "Dark", "Lilac", "Mint"]);
         assert_eq!(ThemeMode::default(), ThemeMode::Light);
     }
 

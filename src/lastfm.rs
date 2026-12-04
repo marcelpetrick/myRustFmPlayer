@@ -1269,6 +1269,17 @@ mod tests {
         assert_eq!(format_utc_timestamp(1_700_000_000), "20231114-221320");
         assert_eq!(format_utc_timestamp(951_782_400), "20000229-000000");
         assert_eq!(format_utc_timestamp(-1), "19691231-235959");
+        // Century and leap-year boundaries exercise every term of civil_from_days.
+        for (timestamp, expected) in [
+            (4_107_585_600, "21000301-120000"),
+            (-2_203_891_200, "19000301-000000"),
+            (13_574_586_600, "24000229-063000"),
+            (1_735_689_599, "20241231-235959"),
+            (4_102_358_401, "20991231-000001"),
+            (-11_644_473_600, "16010101-000000"),
+        ] {
+            assert_eq!(format_utc_timestamp(timestamp), expected, "{timestamp}");
+        }
     }
 
     #[test]
@@ -1346,6 +1357,40 @@ mod tests {
             Some("u2".into())
         );
         assert_eq!(select_artist_image_url(Some(&json!("x"))), None);
+    }
+
+    #[test]
+    fn first_candidate_of_each_kind_and_best_size_win() {
+        let html = r#"<meta property="og:image" content="https://x/first.jpg">
+            <meta property="og:image" content="https://x/second.jpg">"#;
+        assert_eq!(
+            select_artist_page_image_url(html, "https://p"),
+            Some("https://x/first.jpg".into())
+        );
+        let html = r#"<meta name="twitter:image" content="https://t/first.jpg">
+            <meta name="twitter:image" content="https://t/second.jpg">"#;
+        assert_eq!(
+            select_artist_page_image_url(html, "https://p"),
+            Some("https://t/first.jpg".into())
+        );
+        assert_eq!(
+            select_artist_image_url(Some(&json!([
+                {"#text": "https://s", "size": "small"},
+                {"#text": "https://m", "size": "mega"}
+            ]))),
+            Some("https://m".into())
+        );
+        // An empty artist URL falls back to the constructed page URL.
+        let info = parse_artist_payload(
+            &json!({"artist": {"name": "A B", "url": ""}}),
+            "A B",
+            "https://www.last.fm",
+        )
+        .unwrap();
+        assert_eq!(info.page_url, "https://www.last.fm/music/A%20B");
+        // Items need both an artist and a title.
+        assert!(parse_loved_track_item(&json!({"name": "t", "artist": {"name": ""}})).is_none());
+        assert!(parse_loved_track_item(&json!({"name": "", "artist": {"name": "a"}})).is_none());
     }
 
     #[test]

@@ -760,6 +760,24 @@ pub(crate) mod tests {
         service.play(&first).unwrap();
         service.play(&first).unwrap();
         service.play(&second).unwrap();
+        let play_log: Vec<String> = log
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|line| line.starts_with("play") || *line == "stop")
+            .cloned()
+            .collect();
+        let play_of = |track: &Track| format!("play {}", track.local_path.as_deref().unwrap());
+        assert_eq!(
+            play_log,
+            vec![
+                play_of(&first),
+                play_of(&first),
+                "stop".to_owned(),
+                play_of(&second)
+            ],
+            "only switching to another track stops the backend"
+        );
         assert_eq!(service.current_track(), Some(&second));
         service.pause().unwrap();
         assert!(service.is_paused());
@@ -829,7 +847,11 @@ pub(crate) mod tests {
     }
 
     fn sine(dir: &Path) -> PathBuf {
-        let path = dir.join("sine.ogg");
+        sine_of(dir, 1)
+    }
+
+    fn sine_of(dir: &Path, seconds: u32) -> PathBuf {
+        let path = dir.join(format!("sine{seconds}.ogg"));
         let status = Command::new("ffmpeg")
             .args([
                 "-v",
@@ -837,7 +859,7 @@ pub(crate) mod tests {
                 "-f",
                 "lavfi",
                 "-i",
-                "sine=frequency=440:duration=1",
+                &format!("sine=frequency=440:duration={seconds}"),
                 "-c:a",
                 "libvorbis",
             ])
@@ -880,6 +902,9 @@ pub(crate) mod tests {
         assert!(backend.seek(5).is_err());
         backend.pause();
         backend.resume();
+        // Pausing and resuming without a track must not start the clock.
+        assert!(backend.seek(5).is_err());
+        assert_eq!(backend.position_ms(), 0);
         backend.play(&path).unwrap();
         backend.set_volume(10);
         backend.set_muted(true);
@@ -963,5 +988,113 @@ pub(crate) mod tests {
                 backend.stop();
             }
         }
+    }
+
+    #[test]
+    fn probe_scales_seconds_to_milliseconds() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let duration = probe_duration_ms(&sine_of(dir.path(), 3));
+        assert!((2900..=3100).contains(&duration), "{duration}");
+    }
+
+    #[test]
+    fn ffmpeg_stream_flags_only_real_failures() {
+        let dir = tempfile::TempDir::new().unwrap();
+        // A normal decode from the start is neither failed nor unfinished.
+        let stream = FfmpegPcmStream::spawn(&sine(dir.path()), 0).unwrap();
+        let (finished, failed) = (stream.finished_flag(), stream.failed_flag());
+        assert!(stream.count() > 60_000);
+        assert!(finished.load(Ordering::SeqCst));
+        assert!(!failed.load(Ordering::SeqCst));
+        // A valid but empty file decodes cleanly yet yields nothing: a failure.
+        let empty = dir.path().join("empty.wav");
+        let status = Command::new("ffmpeg")
+            .args(["-v", "error", "-f", "lavfi", "-i"])
+            .args(["anullsrc=r=44100:cl=stereo", "-t", "0"])
+            .arg(&empty)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let stream = FfmpegPcmStream::spawn(&empty, 0).unwrap();
+        let (finished, failed) = (stream.finished_flag(), stream.failed_flag());
+        assert_eq!(stream.count(), 0);
+        assert!(finished.load(Ordering::SeqCst));
+        assert!(failed.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn dropping_a_stream_reaps_the_decoder() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let mut stream = FfmpegPcmStream::spawn(&sine_of(dir.path(), 5), 0).unwrap();
+        assert!(stream.next().is_some());
+        let proc_entry = PathBuf::from(format!("/proc/{}", stream.child.id()));
+        assert!(proc_entry.exists());
+        drop(stream);
+        assert!(!proc_entry.exists(), "ffmpeg must be killed and reaped");
+    }
+
+    /// A real backend with a device-less `rodio` player already loaded.
+    fn loaded_backend() -> (FfmpegAudioBackend, rodio::queue::SourcesQueueOutput) {
+        let (player, output) = rodio::Player::new();
+        let mut backend = FfmpegAudioBackend::new();
+        backend.duration_ms = 5000;
+        backend.loaded = Some(Loaded {
+            path: PathBuf::from("/music/a.webm"),
+            player,
+            offset_ms: 1000,
+            samples_read: Arc::new(AtomicU64::new(0)),
+            finished: Arc::new(AtomicBool::new(false)),
+            failed: Arc::new(AtomicBool::new(false)),
+            reported: false,
+        });
+        (backend, output)
+    }
+
+    fn player(backend: &FfmpegAudioBackend) -> &rodio::Player {
+        &backend.loaded.as_ref().unwrap().player
+    }
+
+    #[test]
+    fn real_backend_controls_the_loaded_player() {
+        let (mut backend, _output) = loaded_backend();
+        assert_eq!(backend.duration_ms(), 5000);
+        let samples = Arc::clone(&backend.loaded.as_ref().unwrap().samples_read);
+        samples.store(88_200, Ordering::Relaxed);
+        assert_eq!(backend.position_ms(), 2000);
+        backend.pause();
+        assert!(backend.paused && player(&backend).is_paused());
+        backend.resume();
+        assert!(!backend.paused && !player(&backend).is_paused());
+        backend.set_volume(50);
+        assert!((player(&backend).volume() - linear_volume(50)).abs() < 1e-6);
+        backend.set_muted(true);
+        assert!(player(&backend).volume().abs() < f32::EPSILON);
+        backend.pause();
+        backend.stop();
+        assert!(backend.loaded.is_none() && !backend.paused);
+        assert_eq!(backend.duration_ms(), 0);
+        assert_eq!(backend.position_ms(), 0);
+    }
+
+    #[test]
+    fn real_backend_reports_the_end_once() {
+        let (mut backend, _output) = loaded_backend();
+        assert!(backend.poll_events().is_empty(), "decoder still running");
+        let finished = Arc::clone(&backend.loaded.as_ref().unwrap().finished);
+        finished.store(true, Ordering::SeqCst);
+        assert_eq!(backend.poll_events(), vec![PlaybackEvent::Finished]);
+        assert!(backend.poll_events().is_empty());
+
+        let (mut backend, _output) = loaded_backend();
+        let loaded = backend.loaded.as_ref().unwrap();
+        loaded.finished.store(true, Ordering::SeqCst);
+        loaded.failed.store(true, Ordering::SeqCst);
+        assert_eq!(
+            backend.poll_events(),
+            vec![PlaybackEvent::Failed(
+                "Could not decode audio file: /music/a.webm".into()
+            )]
+        );
+        assert!(backend.poll_events().is_empty());
     }
 }

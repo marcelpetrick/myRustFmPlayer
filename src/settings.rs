@@ -440,6 +440,16 @@ mod tests {
     }
 
     #[test]
+    fn comments_blank_lines_and_section_order_round_trip() {
+        let store = IniStore::parse("; c\n# c\n\n[b]\nx=1\n[a]\ny=2\n");
+        assert_eq!(store.get("b/x"), Some("1"));
+        assert_eq!(store.get("a/y"), Some("2"));
+        assert_eq!(store.to_text(), "[b]\nx=1\n\n[a]\ny=2\n");
+        // A comment line containing '=' is still a comment.
+        assert_eq!(IniStore::parse("#k=v\n;k=v\n").to_text(), "");
+    }
+
+    #[test]
     fn writes_are_atomic_and_keep_permissions() {
         use std::os::unix::fs::PermissionsExt as _;
         let dir = tempfile::TempDir::new().unwrap();

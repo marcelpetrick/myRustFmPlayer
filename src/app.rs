@@ -60,6 +60,9 @@ pub fn production_services(settings: Arc<AppSettings>) -> Services {
 /// Initial UI state from the saved preferences.
 #[must_use]
 pub fn initial_ui_state(settings: &AppSettings) -> UiState {
+    // Labels created by UiState::new (the idle progress stages) must already be
+    // in the saved language.
+    crate::i18n::set_language(settings.language_code());
     let mut ui = UiState::new();
     ui.username = settings.last_username();
     ui.randomize = settings.randomize_playback();
@@ -255,7 +258,12 @@ pub fn sync(window: &MainWindow, controller: &AppController, last: &mut SyncStat
         "Playlist: {count} titles",
         &[("count", &ui.library.tracks().len().to_string())],
     )));
-    window.set_dependency_text(shared(&ui.dependency_message));
+    // The coloured status dot replaces the emoji (see main.slint).
+    window.set_dependency_text(shared(
+        ui.dependency_message
+            .trim_start_matches(['🟢', '🔴'])
+            .trim_start(),
+    ));
     window.set_dependency_ok(ui.dependency_ok);
 
     let rows = ui.library.rows();

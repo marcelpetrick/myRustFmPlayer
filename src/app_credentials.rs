@@ -67,6 +67,13 @@ mod tests {
         assert_eq!(custom.api_secret, LASTFM_API_SECRET_ENV);
         let empty = credentials_from(|_| Some(String::new()));
         assert!(!empty.is_configured());
+        for (key, secret) in [("k", ""), ("", "s")] {
+            let half = LastFmApiCredentials {
+                api_key: key.into(),
+                api_secret: secret.into(),
+            };
+            assert!(!half.is_configured(), "{key:?}/{secret:?}");
+        }
         assert!(!lastfm_api_credentials().api_key.is_empty());
     }
 }

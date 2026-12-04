@@ -1045,6 +1045,15 @@ mod tests {
         assert_eq!(marked[0].bitrate_kbps, Some(130));
         assert_eq!(marked[0].error, None);
         assert_eq!(marked[1], track("x", "y"));
+        let own = repository
+            .mark_cached_downloads(vec![Track {
+                youtube_url: Some("https://own/a".into()),
+                file_type: Some("OPUS".into()),
+                ..track("a", "b")
+            }])
+            .unwrap();
+        assert_eq!(own[0].youtube_url.as_deref(), Some("https://own/a"));
+        assert_eq!(own[0].file_type.as_deref(), Some("OPUS"));
 
         fs::write(repository.cache_path(), "{}").unwrap();
         assert!(repository.load_download_cache().is_err());
@@ -1056,6 +1065,10 @@ mod tests {
     fn lookup_cache_save_mark_and_clear() {
         let (_dir, repository) = repo();
         assert_eq!(repository.clear_not_found_lookups().unwrap(), 0);
+        assert!(
+            !repository.lookup_cache_path().exists(),
+            "nothing removed, nothing written"
+        );
         let resolved = Track {
             youtube_url: Some("https://y/1".into()),
             status: TrackStatus::Queued,
@@ -1067,10 +1080,15 @@ mod tests {
             error: Some("none".into()),
             ..track("c", "d")
         };
+        let second_miss = Track {
+            status: TrackStatus::NotFound,
+            lookup_attempts: 3,
+            ..track("e", "f")
+        };
         repository
-            .save_lookup_cache(&[resolved, not_found, track("plain", "x")])
+            .save_lookup_cache(&[resolved, not_found, track("plain", "x"), second_miss])
             .unwrap();
-        assert_eq!(repository.load_lookup_cache().unwrap().len(), 2);
+        assert_eq!(repository.load_lookup_cache().unwrap().len(), 3);
 
         let marked = repository
             .mark_cached_lookups(vec![
@@ -1088,6 +1106,16 @@ mod tests {
                     ..track("c", "d")
                 },
                 track("zz", "top"),
+                // Stale state on a cached hit or miss is replaced by the cache.
+                Track {
+                    error: Some("stale".into()),
+                    ..track("a", "b")
+                },
+                Track {
+                    youtube_url: Some("https://stale".into()),
+                    lookup_attempts: 1,
+                    ..track("e", "f")
+                },
             ])
             .unwrap();
         assert_eq!(marked[0].status, TrackStatus::Queued);
@@ -1098,9 +1126,17 @@ mod tests {
         assert_eq!(marked[3].lookup_attempts, 5);
         assert_eq!(marked[3].error.as_deref(), Some("none"));
         assert_eq!(marked[4], track("zz", "top"));
+        assert_eq!(marked[5].error, None);
+        assert_eq!(marked[6].youtube_url, None);
+        assert_eq!(
+            marked[6].lookup_attempts, 3,
+            "the larger attempt count wins"
+        );
 
-        assert_eq!(repository.clear_not_found_lookups().unwrap(), 1);
-        assert_eq!(repository.load_lookup_cache().unwrap().len(), 1);
+        assert_eq!(repository.clear_not_found_lookups().unwrap(), 2);
+        let kept = repository.load_lookup_cache().unwrap();
+        assert_eq!(kept.len(), 1);
+        assert!(kept.contains_key(&track("a", "b").cache_key()));
     }
 
     #[test]

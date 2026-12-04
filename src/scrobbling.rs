@@ -579,6 +579,72 @@ mod tests {
     }
 
     #[test]
+    fn guards_generations_and_optional_duration() {
+        // Both halves of the credentials are required.
+        let half = ScrobblingService::new(
+            Arc::new(FakeHttp {
+                responses: Mutex::new(VecDeque::new()),
+                requests: Mutex::new(Vec::new()),
+                before_answer: Box::new(|| {}),
+            }),
+            "key",
+            "",
+            "sk",
+            "me",
+            true,
+        );
+        assert!(!half.has_api_credentials());
+
+        // Without a session nothing is sent.
+        let (http, service) = make_service(vec![], "", "me");
+        assert!(!service.try_connect());
+        assert!(http.requests.lock().unwrap().is_empty());
+
+        // A failed verification of the current session marks it unauthenticated.
+        let (_http, service) = make_service(vec![], "sk", "me");
+        service.state().authenticated = true;
+        assert!(!service.try_connect());
+        assert!(!service.is_authenticated());
+
+        // Every auth transition starts a new generation, so late answers are ignored.
+        let (_http, service) = make_service(vec![reply(&json!({"token": "t"}))], "", "");
+        let generation = |service: &ScrobblingService| service.state().generation;
+        let start = generation(&service);
+        assert!(service.start_web_auth().is_some());
+        assert_eq!(generation(&service), start + 1);
+        service.cancel_pending_authentication();
+        assert_eq!(generation(&service), start + 2);
+        service.disconnect();
+        assert_eq!(generation(&service), start + 3);
+
+        // The duration parameter is sent only when the length is known.
+        let (http, service) = make_service(
+            vec![
+                reply(&json!({})),
+                reply(&json!({})),
+                reply(&json!({})),
+                reply(&json!({})),
+            ],
+            "sk",
+            "me",
+        );
+        service.state().authenticated = true;
+        service.update_now_playing("A", "t", 0);
+        service.update_now_playing("A", "t", 200);
+        service.scrobble("A", "t", 1_700_000_000, 0);
+        service.scrobble("A", "t", 1_700_000_000, 200);
+        let requests = http.requests.lock().unwrap().clone();
+        let durations: Vec<Option<String>> = requests
+            .iter()
+            .map(|request| param(request, "duration"))
+            .collect();
+        assert_eq!(
+            durations,
+            vec![None, Some("200".into()), None, Some("200".into())]
+        );
+    }
+
+    #[test]
     fn web_auth_flow() {
         let (http, service) = make_service(
             vec![

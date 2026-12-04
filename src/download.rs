@@ -570,6 +570,36 @@ mod tests {
     }
 
     #[test]
+    fn retry_success_clears_error_and_progress_is_proportional() {
+        let _guard = lock();
+        let dir = tempfile::TempDir::new().unwrap();
+        let runner = writing_runner(
+            dir.path(),
+            vec![
+                ("https://y/A", out(1, "", "ERROR: flaky")),
+                ("https://y/A", out(0, "", "")),
+                ("https://y/B", out(0, "", "")),
+            ],
+        );
+        let mut progress = Vec::new();
+        let result = manager(runner).download_tracks(
+            &[track("A", "1"), track("B", "2")],
+            dir.path(),
+            &DownloadRequest {
+                concurrency: 1,
+                ..DownloadRequest::default()
+            },
+            &CancelToken::new(),
+            &mut |value, _| progress.push(value),
+            &mut |_| {},
+        );
+        assert_eq!(result[0].status, TrackStatus::Downloaded);
+        assert_eq!(result[0].download_attempts, 1);
+        assert_eq!(result[0].error, None);
+        assert_eq!(progress, vec![0, 50, 100]);
+    }
+
+    #[test]
     fn retries_with_player_clients_then_fails() {
         let dir = tempfile::TempDir::new().unwrap();
         let sleeps = Arc::new(Mutex::new(0));

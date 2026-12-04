@@ -66,6 +66,10 @@ mod tests {
     #[test]
     fn display_version_uses_build_commit() {
         assert_eq!(
+            build_commit(),
+            option_env!("MY_RUST_FM_PLAYER_BUILD_COMMIT").unwrap_or("")
+        );
+        assert_eq!(
             display_version(),
             display_version_with(VERSION, build_commit())
         );

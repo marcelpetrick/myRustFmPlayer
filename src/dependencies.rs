@@ -121,7 +121,8 @@ mod tests {
         assert_eq!(find_in("tool", &path), Some(tool));
         assert_eq!(find_in("plain", &path), None);
         assert_eq!(find_in("absent", &path), None);
-        assert!(find_on_path("sh").is_some());
+        assert!(find_on_path("sh").is_some_and(|path| path.ends_with("sh")));
+        assert_eq!(find_on_path("no-such-tool-for-my-rust-fm-player"), None);
         let _ = check_required_tools();
     }
 }

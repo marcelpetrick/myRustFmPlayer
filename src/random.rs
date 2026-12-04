@@ -60,4 +60,97 @@ mod tests {
         assert_eq!(index(0), None);
         assert_eq!(index(1), Some(0));
     }
+
+    const MULTIPLIER: u64 = 0x2545_F491_4F6C_DD1D;
+
+    /// Hand-written xorshift64* step: `(new_state, output)`.
+    fn reference_step(state: u64) -> (u64, u64) {
+        let a = state ^ (state >> 12);
+        let b = a ^ (a << 25);
+        let c = b ^ (b >> 27);
+        (c, c.wrapping_mul(MULTIPLIER))
+    }
+
+    fn undo_right(value: u64, shift: u32) -> u64 {
+        let mut result = value;
+        for _ in 0..64 / shift + 1 {
+            result = value ^ (result >> shift);
+        }
+        result
+    }
+
+    fn undo_left(value: u64, shift: u32) -> u64 {
+        let mut result = value;
+        for _ in 0..64 / shift + 1 {
+            result = value ^ (result << shift);
+        }
+        result
+    }
+
+    /// Recover the pre-step state from an output of `next_u64`.
+    fn invert_output(output: u64) -> u64 {
+        let mut inverse: u64 = 1;
+        for _ in 0..6 {
+            inverse = inverse.wrapping_mul(2_u64.wrapping_sub(MULTIPLIER.wrapping_mul(inverse)));
+        }
+        let state = output.wrapping_mul(inverse);
+        undo_right(undo_left(undo_right(state, 27), 25), 12)
+    }
+
+    /// Run `body` from `seed`; retried because other tests share `STATE`.
+    fn seeded<T: PartialEq>(seed: u64, expected: &T, body: impl Fn() -> T) -> bool {
+        (0..50).any(|_| {
+            STATE.store(seed, Ordering::Relaxed);
+            body() == *expected
+        })
+    }
+
+    #[test]
+    fn reference_inversion_is_exact() {
+        let (_, output) = reference_step(0x0123_4567_89AB_CDEF);
+        assert_eq!(invert_output(output), 0x0123_4567_89AB_CDEF);
+    }
+
+    #[test]
+    fn seeded_sequence_matches_xorshift64_star() {
+        let seed = 0x0123_4567_89AB_CDEF;
+        let (s1, o1) = reference_step(seed);
+        let (s2, o2) = reference_step(s1);
+        let (_, o3) = reference_step(s2);
+        assert!(seeded(seed, &vec![o1, o2, o3], || vec![
+            next_u64(),
+            next_u64(),
+            next_u64()
+        ]));
+        assert!(seeded(seed, &s1, || {
+            next_u64();
+            STATE.load(Ordering::Relaxed)
+        }));
+        #[allow(clippy::cast_precision_loss)]
+        let unit = (o1 >> 11) as f64 / (1_u64 << 53) as f64;
+        assert!(seeded(seed, &(2.0 + 4.0 * unit), || uniform(2.0, 6.0)));
+        assert!(seeded(seed, &usize::try_from(o1 % 7).unwrap(), || index(7)
+            .unwrap()));
+    }
+
+    #[test]
+    fn zero_state_is_seeded_from_the_clock_with_an_odd_value() {
+        let now = || {
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        };
+        for _ in 0..32 {
+            let ok = (0..50).any(|_| {
+                let before = now();
+                STATE.store(0, Ordering::Relaxed);
+                let output = next_u64();
+                let after = now();
+                let start = u128::from(invert_output(output));
+                output != 0 && start % 2 == 1 && (before..=after + 1).contains(&start)
+            });
+            assert!(ok, "zero state must be replaced by clock nanos | 1");
+        }
+    }
 }

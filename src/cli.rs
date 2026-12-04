@@ -100,6 +100,7 @@ mod tests {
             parse(&args(&["--screenshot", "a.png"])),
             Ok(Command::Screenshot("a.png".into()))
         );
+        assert!(parse(&args(&["--version", "a.png"])).is_err());
         assert!(
             parse(&args(&["--screenshot"]))
                 .unwrap_err()
