@@ -212,6 +212,70 @@ fn pointer_clicks_on_buttons_and_checkboxes_reach_the_controller() {
 }
 
 #[test]
+fn dialogs_cover_the_window_fit_their_content_and_close_with_escape_or_close() {
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::{Key, PointerEventButton, WindowEvent};
+    let f = fixture();
+    for (width, height) in [(1100.0, 820.0), (640.0, 700.0)] {
+        f.window
+            .window()
+            .set_size(slint::LogicalSize::new(width, height));
+        f.window.show().unwrap();
+        for dialog in [1, 2, 3, 4] {
+            f.window.set_dialog(dialog);
+            let only = |id: &str| {
+                let mut found = ElementHandle::find_by_element_id(&f.window, id);
+                let element = found.next().unwrap_or_else(|| panic!("no {id}"));
+                (element.absolute_position(), element.size())
+            };
+            let (overlay_at, overlay) = only("ModalPanel::overlay");
+            let (panel_at, panel) = only("ModalPanel::panel");
+            let window = f.window.window().size().to_logical(1.0);
+            assert!(
+                overlay.width >= window.width && overlay_at.x <= 0.0,
+                "dialog {dialog}"
+            );
+            // The overlay spans the content below the menu bar down to the window bottom,
+            // and the content never needs more height than the window has.
+            assert!(
+                (overlay_at.y + overlay.height - window.height).abs() <= 1.0,
+                "dialog {dialog} at {width}x{height}: overlay {overlay_at:?} {overlay:?}"
+            );
+            assert!(
+                panel_at.y >= overlay_at.y
+                    && panel_at.y + panel.height <= overlay_at.y + overlay.height,
+                "dialog {dialog} at {width}x{height}: panel {panel_at:?} {panel:?} overlay {overlay_at:?} {overlay:?} window {window:?}"
+            );
+            for button in ElementHandle::find_by_accessible_label(&f.window, "Close")
+                .chain(ElementHandle::find_by_accessible_label(&f.window, "Cancel"))
+                .filter(|element| element.size().width > 0.0)
+            {
+                let at = button.absolute_position();
+                assert!(
+                    at.y + button.size().height <= panel_at.y + panel.height,
+                    "dialog {dialog} at {width}x{height}: button below panel"
+                );
+            }
+            let text = slint::SharedString::from(Key::Escape);
+            f.window
+                .window()
+                .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+            f.window
+                .window()
+                .dispatch_event(WindowEvent::KeyReleased { text });
+            assert_eq!(f.window.get_dialog(), 0, "Escape closes dialog {dialog}");
+        }
+        f.window.set_dialog(2);
+        ElementHandle::find_by_accessible_label(&f.window, "Close")
+            .find(|element| element.size().width > 0.0)
+            .expect("Close button")
+            .mock_single_click(PointerEventButton::Left);
+        assert_eq!(f.window.get_dialog(), 0);
+        f.window.hide().unwrap();
+    }
+}
+
+#[test]
 fn workflow_buttons_reach_the_controller() {
     let f = fixture();
     f.window.invoke_username_edited("someone".into());

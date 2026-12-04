@@ -197,28 +197,39 @@ component ModalPanel {
     in property <string> title;
     in property <length> panel-width: 520px;
     callback close();
-    Rectangle {
+    overlay := Rectangle {
         background: #00000060;
-        TouchArea { }
-        panel := Rectangle {
-            width: min(root.panel-width, root.width * 0.9);
-            height: min(layout.preferred-height, root.height * 0.9);
-            background: Theme.window;
-            border-radius: 6px;
-            border-width: 1px;
-            border-color: Theme.border;
-            drop-shadow-blur: 12px;
-            drop-shadow-color: #00000050;
-            layout := VerticalLayout {
-                padding: 16px;
-                spacing: 10px;
-                Text {
-                    text: root.title;
-                    color: Theme.window-text;
-                    font-size: Theme.font-size * 1.25;
-                    font-weight: 700;
+        // Escape closes the dialog wherever the focus is inside it, as with Qt dialogs.
+        FocusScope {
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.close();
+                    return accept;
                 }
-                @children
+                reject
+            }
+            TouchArea { }
+            panel := Rectangle {
+                width: min(root.panel-width, root.width * 0.9);
+                height: min(layout.preferred-height, root.height * 0.9);
+                background: Theme.window;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Theme.border;
+                drop-shadow-blur: 12px;
+                drop-shadow-color: #00000050;
+                layout := VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    Text {
+                        text: root.title;
+                        color: Theme.window-text;
+                        font-size: Theme.font-size * 1.25;
+                        font-weight: 700;
+                    }
+                    @children
+                }
             }
         }
     }
@@ -229,7 +240,6 @@ export component MainWindow inherits Window {
     preferred-width: 1100px;
     preferred-height: 820px;
     min-width: 640px;
-    min-height: 560px;
     background: Theme.window;
 
     // Built-in elements (menu bar, popup menus) follow Slint's palette.
@@ -517,7 +527,7 @@ export component MainWindow inherits Window {
 
             table := TrackTable {
                 vertical-stretch: 1;
-                min-height: 140px;
+                min-height: 100px;
                 rows: root.rows;
                 headers: root.headers;
                 sort-column: root.sort-column;
@@ -675,7 +685,10 @@ export component MainWindow inherits Window {
             }
 
             Rectangle {
-                height: 110px;
+                // Shrinks before the window clips anything; grows with the table.
+                min-height: 66px;
+                preferred-height: 110px;
+                vertical-stretch: 0.25;
                 background: Theme.base;
                 border-width: 1px;
                 border-color: Theme.border;
@@ -735,6 +748,9 @@ export component MainWindow inherits Window {
     // ---------------------------------------------------------------- dialogs
 
     if root.dialog == 1: ModalPanel {
+        close => { root.close-preferences(); root.dialog = 0; }
+        // The overlay covers the whole window; without a size it shrinks to its content.
+        x: 0; y: 0; width: root.width; height: root.height;
         title: @tr("PreferencesDialog" => "Preferences");
         panel-width: 600px;
         // Settings scroll inside 90% of the window; Close stays outside the scroll area.
@@ -822,12 +838,20 @@ export component MainWindow inherits Window {
     }
 
     if root.dialog == 2 || root.dialog == 3: ModalPanel {
+        close => { root.dialog = 0; }
+        // The overlay covers the whole window; without a size it shrinks to its content.
+        x: 0; y: 0; width: root.width; height: root.height;
         title: root.dialog == 2 ? @tr("MainWindow" => "About myLastFmPlayer") : @tr("MainWindow" => "Open Source Licenses");
         panel-width: 680px;
-        Text {
-            text: root.dialog == 2 ? root.about-text : root.licenses-text;
-            color: Theme.window-text;
-            wrap: word-wrap;
+        // Long texts scroll inside 90% of the window; Close stays below the scroll area.
+        ScrollView {
+            height: min(info-text.preferred-height, root.height * 0.9 - 110px);
+            info-text := Text {
+                width: parent.width;
+                text: root.dialog == 2 ? root.about-text : root.licenses-text;
+                color: Theme.window-text;
+                wrap: word-wrap;
+            }
         }
         HorizontalLayout {
             alignment: end;
@@ -836,6 +860,9 @@ export component MainWindow inherits Window {
     }
 
     if root.dialog == 4: ModalPanel {
+        close => { root.dialog = 0; }
+        // The overlay covers the whole window; without a size it shrinks to its content.
+        x: 0; y: 0; width: root.width; height: root.height;
         title: @tr("MainWindow" => "Unlove on Last.fm?");
         Text { text: root.unlove-text; color: Theme.window-text; wrap: word-wrap; }
         Text { text: root.unlove-details; color: Theme.window-text; wrap: word-wrap; }
