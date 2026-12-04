@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Mutation testing with cargo-mutants, split into parallel shards because every
+# mutant rebuilds the crate. Runs on demand and weekly; it reports, it does not gate.
+name: Mutation Testing
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 0"
+
+permissions:
+  contents: read
+
+jobs:
+  mutants:
+    name: Shard ${{ matrix.shard }}/16
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@v2.90.12
+        with:
+          tool: cargo-mutants
+
+      - name: Install system dependencies
+        run: tools/install_system_deps.sh
+
+      - name: Run mutation shard
+        env:
+          MUTANTS_JOBS: "2"
+        run: tools/mutation_test.sh ${{ matrix.shard }}/16 mutants-${{ matrix.shard }}
+
+      - name: Upload shard results
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: mutants-${{ matrix.shard }}
+          path: mutants-${{ matrix.shard }}/mutants.out
+          if-no-files-found: ignore

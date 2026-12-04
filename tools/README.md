@@ -18,4 +18,5 @@ script prints its usage in its header comment and exits non-zero on failure.
 | [`compare_code_size.sh`](compare_code_size.sh) | Counts production and test lines of rewrite and upstream under identical rules (JSON). |
 | [`measure_runtime.sh`](measure_runtime.sh) | Measures idle peak memory of both applications under Xvfb plus the binary size (JSON). |
 | [`make_demo_screenshot.sh`](make_demo_screenshot.sh) | Renders the README screenshot offline from a throw-away demo library. |
+| [`mutation_test.sh`](mutation_test.sh) | Runs cargo-mutants (optionally one shard `k/n`) and prints caught/missed and the mutation score. CI runs 16 shards in `mutation.yml`. |
 | [`install_system_deps.sh`](install_system_deps.sh) | Installs native build/runtime dependencies on Debian/Ubuntu or Arch/Manjaro. |
