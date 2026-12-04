@@ -1091,7 +1091,20 @@ impl AppController {
             return;
         }
         self.youtube_stop_requested = false;
-        let needs_lookup = track.status != TrackStatus::Failed || track.youtube_url.is_none();
+        let has_url = track
+            .youtube_url
+            .as_deref()
+            .is_some_and(|url| !url.is_empty());
+        let needs_lookup = track.status != TrackStatus::Failed || !has_url;
+        if needs_lookup {
+            // Without this the cached `Not found` entry (three attempts) would be
+            // restored at once and nothing would be searched; upstream has the
+            // same defect (logged in BEHAVIOR_RECORD.md, upstream defects).
+            if let Err(error) = self.services.repository.forget_not_found_lookup(cache_key) {
+                self.ui.append_error(&error.0);
+                return;
+            }
+        }
         let reset = Track {
             status: if needs_lookup {
                 TrackStatus::Fetched
@@ -1102,6 +1115,11 @@ impl AppController {
                 None
             } else {
                 track.youtube_url.clone()
+            },
+            lookup_attempts: if needs_lookup {
+                0
+            } else {
+                track.lookup_attempts
             },
             error: None,
             ..track

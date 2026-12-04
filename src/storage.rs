@@ -339,15 +339,15 @@ impl JsonTrackRepository {
             .into_iter()
             .map(|track| match cache.get(&track.cache_key()) {
                 None => track,
+                // Like upstream's `a or b`, an empty string counts as missing.
                 Some(cached) => Track {
-                    youtube_url: track
-                        .youtube_url
-                        .clone()
+                    youtube_url: non_empty(track.youtube_url.clone())
                         .or_else(|| cached.youtube_url.clone()),
                     local_path: cached.local_path.clone(),
                     status: TrackStatus::Downloaded,
                     error: None,
-                    file_type: track.file_type.clone().or_else(|| cached.file_type.clone()),
+                    file_type: non_empty(track.file_type.clone())
+                        .or_else(|| cached.file_type.clone()),
                     bitrate_kbps: track
                         .bitrate_kbps
                         .filter(|bitrate| *bitrate != 0)
@@ -407,6 +407,25 @@ impl JsonTrackRepository {
             atomic_write_json(&self.lookup_cache_path(), &tracks_value(kept.values()))?;
         }
         Ok(removed)
+    }
+
+    /// Drop the cached `Not found` lookup of one track so a manual retry really
+    /// searches again; return whether an entry was removed.
+    ///
+    /// # Errors
+    /// Fails when the cache cannot be read or written.
+    pub fn forget_not_found_lookup(&self, cache_key: &str) -> StorageResult<bool> {
+        let _guard = self.guard();
+        let mut cache: BTreeMap<String, Track> = self.load_lookup_cache()?.into_iter().collect();
+        if !cache
+            .get(cache_key)
+            .is_some_and(|track| track.status == TrackStatus::NotFound)
+        {
+            return Ok(false);
+        }
+        cache.remove(cache_key);
+        atomic_write_json(&self.lookup_cache_path(), &tracks_value(cache.values()))?;
+        Ok(true)
     }
 
     /// Return `tracks` with cached YouTube lookup results restored.
@@ -540,8 +559,9 @@ pub fn merge_track_updates(existing: &[Track], updates: &[Track]) -> Vec<Track> 
             result
         })
         .collect();
-    // Updates for keys not in `existing` are appended in order; when one key occurs
-    // several times the last update wins, exactly like the upstream dict lookup.
+    // Updates for keys not in `existing` are appended in order, once per key with
+    // the last update winning. Upstream appends every such update, so a key that
+    // occurs twice would give two rows; see deviation D9 in BEHAVIOR_RECORD.md.
     let mut appended = HashSet::new();
     for track in updates {
         let key = track.cache_key();
@@ -552,9 +572,14 @@ pub fn merge_track_updates(existing: &[Track], updates: &[Track]) -> Vec<Track> 
     merged
 }
 
+fn non_empty(value: Option<String>) -> Option<String> {
+    value.filter(|text| !text.is_empty())
+}
+
 fn normalize_download_file_state(track: Track) -> Track {
-    match track.local_path.as_deref() {
-        Some(path) if !path.is_empty() && Path::new(path).is_file() => track,
+    // An empty path is "no path", exactly like upstream's `if not track.local_path`.
+    match track.local_path.as_deref().filter(|path| !path.is_empty()) {
+        Some(path) if Path::new(path).is_file() => track,
         Some(_) => track_needing_download(track),
         None if track.status == TrackStatus::Downloaded => track_needing_download(track),
         None => track,
@@ -895,6 +920,33 @@ mod tests {
     }
 
     #[test]
+    fn forget_not_found_lookup_removes_only_that_miss() {
+        let (_dir, repository) = repo();
+        let miss = track("m", "1").with_status(TrackStatus::NotFound, None);
+        let hit = Track {
+            youtube_url: Some("https://y/h".into()),
+            ..track("h", "2")
+        };
+        repository
+            .save_lookup_cache(&[miss.clone(), hit.clone()])
+            .unwrap();
+        assert!(
+            !repository
+                .forget_not_found_lookup(&hit.cache_key())
+                .unwrap()
+        );
+        assert!(!repository.forget_not_found_lookup("absent").unwrap());
+        assert!(
+            repository
+                .forget_not_found_lookup(&miss.cache_key())
+                .unwrap()
+        );
+        let cache = repository.load_lookup_cache().unwrap();
+        assert_eq!(cache.len(), 1);
+        assert!(cache.contains_key(&hit.cache_key()));
+    }
+
+    #[test]
     fn missing_local_files_requeue_tracks() {
         let (dir, repository) = repo();
         let present = audio_file(dir.path(), "x.webm");
@@ -918,6 +970,13 @@ mod tests {
                 ..track("nopath", "3")
             },
             track("plain", "4"),
+            // An empty path is "no path": a failed track keeps status and error.
+            Track {
+                local_path: Some(String::new()),
+                status: TrackStatus::Failed,
+                error: Some("kept".into()),
+                ..track("empty", "5")
+            },
         ];
         repository.save_tracks("u", &tracks).unwrap();
         let loaded = repository.load_tracks("u").unwrap();
@@ -929,6 +988,8 @@ mod tests {
         assert_eq!(loaded[1].error, None);
         assert_eq!(loaded[2].status, TrackStatus::Fetched);
         assert_eq!(loaded[3], track("plain", "4"));
+        assert_eq!(loaded[4].status, TrackStatus::Failed);
+        assert_eq!(loaded[4].error.as_deref(), Some("kept"));
     }
 
     #[test]
@@ -970,6 +1031,8 @@ mod tests {
                 Track {
                     bitrate_kbps: Some(0),
                     error: Some("old".into()),
+                    youtube_url: Some(String::new()),
+                    file_type: Some(String::new()),
                     ..track("a", "b")
                 },
                 track("x", "y"),

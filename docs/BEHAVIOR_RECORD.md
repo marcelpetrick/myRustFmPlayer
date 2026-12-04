@@ -80,3 +80,14 @@ check that replays it. "Rust result" is the outcome of the replay on this revisi
 | D6 | `--screenshot` | — | loads the remembered user's saved library before capturing | diagnostic option only; normal start is unchanged |
 | D7 | Rich text | HTML in About/feedback | plain text | Slint `Text` has no HTML |
 | D8 | Commit hygiene | — | commit `859dfa6` also carries the table-geometry and demo-screenshot changes | a `git stash` of untracked files failed silently; history kept as pushed |
+| D9 | Journal merge | an update whose key is not in the snapshot is appended once per occurrence (duplicate rows possible) | appended once per key, last update wins | duplicate rows in the table have no meaning; files stay readable by upstream |
+
+## Upstream defects found during the rewrite
+
+Logged as the guide requires. Each is fixed in the rewrite and covered by a test;
+none has security implications beyond robustness.
+
+| # | Upstream location (v0.0.214) | Defect | Rewrite |
+| --- | --- | --- | --- |
+| U1 | `controller.py:1642-1675`, `storage.py:302-314` | "Retry YouTube Check" on a `Not found` track with three attempts does nothing: the cached miss is restored before the search | the cached miss is dropped and attempts reset; R `not_found_failed_and_retry_paths` |
+| U2 | `controller.py:1337-1339`, `workers.py:325` | a bulk download worker that fails keeps the "download active" flag, so automatic downloads stop until the username changes | flag released when the last download worker ends; R `failed_bulk_download_does_not_block_later_downloads` |

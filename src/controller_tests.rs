@@ -658,9 +658,51 @@ fn not_found_failed_and_retry_paths() {
     h.controller.retry_selected();
     assert!(h.has_feedback("Retrying download for C - fail."));
     h.settle();
+    let searches = |h: &Harness| {
+        h.runner
+            .calls
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|call| {
+                call.iter()
+                    .any(|arg| arg.contains("ytsearch") && arg.contains("missing"))
+            })
+            .count()
+    };
+    // Exhaust the lookup budget, as after three runs without a hit.
+    let exhausted = Track {
+        lookup_attempts: 3,
+        ..missing.clone()
+    };
+    h.repo()
+        .save_lookup_cache(std::slice::from_ref(&exhausted))
+        .unwrap();
+    let mut saved = h.repo().load_tracks("me").unwrap();
+    for track in &mut saved {
+        if track.cache_key() == exhausted.cache_key() {
+            *track = exhausted.clone();
+        }
+    }
+    h.repo().save_tracks("me", &saved).unwrap();
+    let before = searches(&h);
     h.controller.retry_track(&missing.cache_key());
     assert!(h.has_feedback("Retrying YouTube check for missing - missing."));
     h.settle();
+    assert!(
+        searches(&h) > before,
+        "a manual retry of an exhausted Not found track must search again"
+    );
+    assert_eq!(
+        h.repo()
+            .load_tracks("me")
+            .unwrap()
+            .iter()
+            .find(|t| t.artist == "missing")
+            .unwrap()
+            .status,
+        TrackStatus::NotFound
+    );
     h.controller.retry_track("nope");
     h.controller.select(None);
     h.controller.retry_selected();

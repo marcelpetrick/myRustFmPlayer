@@ -1,6 +1,6 @@
 [package]
 name = "my_rust_fm_player"
-version = "0.3.6"
+version = "0.3.7"
 edition = "2024"
 rust-version = "1.100"
 description = "Rust drop-in replacement for myLastFmPlayer: Last.fm loved tracks, YouTube lookup, local downloads and playback."
