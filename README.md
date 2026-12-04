@@ -33,7 +33,7 @@ The screenshot is rendered by the real binary from a demo library
 
 ## Product Status
 
-Current version: `0.4.0` — feature-complete rewrite of upstream `v0.0.214`.
+Current version: `0.4.1` — feature-complete rewrite of upstream `v0.0.214`.
 
 Every workflow of the pinned upstream release is ported and replayed by automated
 checks; see the [behavior record](docs/BEHAVIOR_RECORD.md) for the workflow-by-workflow
@@ -179,8 +179,10 @@ tools/docker_check.sh my-rust-fm-player:local
 
 ## Quality gate and pipeline
 
-Every commit passes the complete local pipeline before it is committed, and GitHub
-Actions runs the very same script:
+Every commit is made through `tools/green_commit.sh`, which commits only after the
+complete local pipeline passed, and GitHub Actions runs the very same script. (One
+exception is on record: the first Docker workflow run, on `439fa46`, failed when the
+GHCR package did not exist yet.)
 
 ```sh
 ./localPipeline.sh --noRun            # all stages, no final app launch
@@ -189,11 +191,12 @@ Actions runs the very same script:
 
 | Stage | Check |
 | --- | --- |
-| toolchain | rustc, cargo, rustfmt, clippy, cargo-llvm-cov present |
+| toolchain | rustc, cargo, rustfmt, clippy, cargo-llvm-cov, cargo-audit present |
 | headers | every source file carries the GPL-3.0-or-later SPDX header |
 | version | `Cargo.toml`, `Cargo.lock` and this README agree |
 | format | `cargo fmt --check` |
 | clippy | all targets, warnings are errors |
+| audit | `cargo audit`: no known RustSec vulnerability in `Cargo.lock` (unmaintained notices are listed, not fatal) |
 | tests | unit, integration and end-to-end tests under `cargo llvm-cov`, ≥ 95 % line coverage |
 | docs | `cargo doc` with warnings as errors |
 | release | `cargo build --release --locked` |
@@ -214,14 +217,23 @@ Tests:
   production wiring through the window callbacks against a mock Last.fm server, a fake
   `yt-dlp` on `PATH`, the real `ffprobe` and real XDG directories.
 
+**Mutation testing**: [`tools/mutation_test.sh`](tools/mutation_test.sh) runs
+cargo-mutants; the [Mutation Testing](.github/workflows/mutation.yml) workflow splits
+it into 16 parallel shards (on demand and weekly), because every mutant rebuilds the
+crate including the generated UI. The latest score is recorded in
+[`docs/COMPARISON.md`](docs/COMPARISON.md).
+
 Helper scripts are documented in [`tools/README.md`](tools/README.md).
 
 ## Versioning
 
-`MAJOR.MINOR.PATCH`; `Cargo.toml` is the source of truth. Every commit bumps PATCH,
-major features bump MINOR (`tools/bump_version.sh`, used by `tools/green_commit.sh`).
-Release builds append the first six characters of the commit (`X.Y.Z+1a2b3c`). Commit
-messages follow Conventional Commits.
+`MAJOR.MINOR.PATCH`; `Cargo.toml` is the source of truth. Every commit bumps PATCH and
+features bump MINOR (`tools/bump_version.sh`, used by `tools/green_commit.sh`). The
+first seven `feat:` commits of the bootstrap (v0.0.2–v0.0.8) only bumped PATCH; the
+rule has been applied since v0.1.0. Builds made by `tools/package_release.sh` and the
+Docker image append the first six characters of the commit
+(`X.Y.Z+1a2b3c`); a plain `cargo build` without `MY_RUST_FM_PLAYER_BUILD_COMMIT`
+prints `X.Y.Z` only. Commit messages follow Conventional Commits.
 
 ## Project layout
 

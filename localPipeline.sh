@@ -35,6 +35,8 @@ Stages (each one is reported in the final summary):
   3. version        Cargo.toml, Cargo.lock and README agree on the version
   4. format         cargo fmt --check
   5. clippy         cargo clippy on all targets, warnings are errors
+  5a. audit         cargo audit: no known vulnerability (RustSec) in Cargo.lock;
+                    "unmaintained" notices are reported but do not fail
   6. tests          unit + integration + end-to-end tests under cargo-llvm-cov,
                     line coverage must be at least COVERAGE_MIN (default ${COVERAGE_MIN}%)
   7. docs           cargo doc with warnings as errors
@@ -106,7 +108,7 @@ run_stage() {
 
 check_toolchain() {
     rustc --version && cargo --version && cargo fmt --version && cargo clippy --version &&
-        cargo llvm-cov --version
+        cargo llvm-cov --version && cargo audit --version
 }
 
 run_tests_with_coverage() {
@@ -153,6 +155,7 @@ run_stage headers "SPDX headers present" tools/check_license_headers.sh
 run_stage version "$(tools/check_version.sh --print 2>/dev/null)" tools/check_version.sh
 run_stage format "rustfmt clean" cargo fmt --all -- --check
 run_stage clippy "0 warnings" cargo clippy --locked --all-targets -- -D warnings
+run_stage audit "no known vulnerabilities" cargo audit --deny yanked
 if run_stage tests "" run_tests_with_coverage; then
     SUMMARY_LINES[-1]="$(printf '%-10s : %-4s %s' tests OK "$(coverage_details)")"
 fi

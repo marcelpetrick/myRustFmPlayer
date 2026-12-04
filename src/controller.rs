@@ -2431,6 +2431,11 @@ impl AppController {
 
     /// Cancel all work, join the threads (bounded) and apply data retention.
     pub fn shutdown(&mut self) {
+        log::info!(
+            "Shutting down; stopping {} workers and {} calls",
+            self.workers.len(),
+            self.calls.len()
+        );
         for worker in self.workers.values() {
             Self::request_stop(worker);
         }

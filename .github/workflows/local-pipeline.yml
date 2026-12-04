@@ -31,7 +31,7 @@ jobs:
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@v2.90.12
         with:
-          tool: cargo-llvm-cov
+          tool: cargo-llvm-cov,cargo-audit
 
       - name: Cache cargo build
         uses: Swatinem/rust-cache@v2.9.3

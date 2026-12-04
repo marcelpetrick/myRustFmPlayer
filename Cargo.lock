@@ -2815,7 +2815,7 @@ dependencies = [
 
 [[package]]
 name = "my_rust_fm_player"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "env_logger",
  "i-slint-backend-testing",

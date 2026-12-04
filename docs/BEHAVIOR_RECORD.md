@@ -21,11 +21,17 @@ open until accepted.
 
 | Target | Upstream support | Rewrite status | Evidence |
 | --- | --- | --- | --- |
-| Linux x86_64 desktop (X11/Wayland) | supported | **native run verified** (Manjaro, X11 via Xvfb; Wayland through winit) | `ui-smoke` stage, e2e test |
+| Linux x86_64 desktop (X11/Wayland) | supported | **native run verified** on X11 (Xvfb in the pipeline and CI) and in a manual session on a Manjaro Wayland desktop (2026-12-04: fetch, lookups, playback with continuation, now-playing and scrobble submission); whether winit used native Wayland or XWayland there was not recorded | `ui-smoke` stage, e2e test, manual run |
 | Linux x86_64 container | — | **verified** (Debian trixie image, Xvfb inside) | `tools/docker_check.sh`, `docker` stage, Docker workflow |
 | Embedded Linux | not supported upstream | not built; Slint and rodio support aarch64, no device available | — (unverified) |
 | Windows 10/11 | not supported upstream (POSIX process groups, XDG paths) | not supported: process-group cancellation uses `killpg` | assessed, not ported |
 | macOS | not supported upstream | not supported for the same reasons | assessed, not ported |
+
+Runtime requirements (Linux x86_64): glibc of the build host or newer (the release
+archive is built on GitHub's `ubuntu-latest`; a local Manjaro build needs glibc 2.43),
+plus `libasound`, `libfontconfig`/`libfreetype` and `libxkbcommon` at run time and
+`yt-dlp`, `ffmpeg`, `ffprobe` on `PATH`. Test environments: Manjaro (developer
+machine), `ubuntu-latest` (CI), Debian trixie (container).
 
 ## Behavior table
 
@@ -67,6 +73,13 @@ check that replays it. "Rust result" is the outcome of the replay on this revisi
 | Languages | — | Language menu | live switch en/hr/de/zh/uk; every used string translated | R `tests/translations.rs`, `every_catalog_is_complete…` | pass |
 | Retention | keep-data off | quit | caches, track lists and credentials deleted; audio kept | R `wipe_removes_metadata_but_keeps_audio`, `data_folder_table_and_shutdown` | pass |
 | Quit | work running | quit | workers cancelled and joined (bounded), username and window size saved | R `shutdown_cancels_running_work`, ui `quit_saves_window_size…` | pass |
+
+**Readiness decision:** every workflow in the table is *ready*: its replay passes on
+this revision, and the remaining differences are the deviations below. Workflows that
+depend on Last.fm account features (scrobbling, artist artwork through `artist.getInfo`)
+were also exercised against the live service in the manual run; the bundled API key
+received "error 33: Pro Required" / HTTP 403 there, a property of the key's account
+that affects upstream identically.
 
 ## Deviations (open until accepted)
 
