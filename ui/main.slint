@@ -619,6 +619,15 @@ export component MainWindow inherits Window {
                         accessible-role: button;
                         accessible-label: @tr("MainWindow" => "Artist image");
                         accessible-action-default => { root.open-artist-page(); }
+                        artwork-focus := FocusScope {
+                            key-pressed(event) => {
+                                if (event.text == "\n" || event.text == " ") {
+                                    root.open-artist-page();
+                                    return accept;
+                                }
+                                return reject;
+                            }
+                        }
                         TouchArea {
                             mouse-cursor: pointer;
                             clicked => { artwork-focus.focus(); root.open-artist-page(); }
@@ -630,15 +639,6 @@ export component MainWindow inherits Window {
                                 } else {
                                     TooltipState.text = "";
                                 }
-                            }
-                        }
-                        artwork-focus := FocusScope {
-                            key-pressed(event) => {
-                                if (event.text == "\n" || event.text == " ") {
-                                    root.open-artist-page();
-                                    return accept;
-                                }
-                                return reject;
                             }
                         }
                     }

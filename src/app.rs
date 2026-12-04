@@ -450,6 +450,7 @@ pub fn wire(window: &MainWindow, controller: &SharedController, revision: &Rc<Re
             let controller = Rc::clone(controller);
             let refresh = Rc::clone(&refresh);
             window.$setter(move |$($arg: $ty),*| {
+                log::debug!("UI callback {}", stringify!($setter));
                 {
                     let mut $c = controller.borrow_mut();
                     $body;

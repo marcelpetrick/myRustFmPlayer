@@ -78,6 +78,16 @@ export component Button {
             overflow: elide;
         }
     }
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == "\n") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
     touch := TouchArea {
         enabled: root.enabled;
         mouse-cursor: pointer;
@@ -90,16 +100,6 @@ export component Button {
             } else if (TooltipState.text == root.tooltip) {
                 TooltipState.text = "";
             }
-        }
-    }
-    focus := FocusScope {
-        enabled: root.enabled;
-        key-pressed(event) => {
-            if (event.text == " " || event.text == "\n") {
-                root.clicked();
-                return accept;
-            }
-            return reject;
         }
     }
 }
@@ -205,10 +205,6 @@ export component CheckBox {
             wrap: word-wrap;
         }
     }
-    TouchArea {
-        enabled: root.enabled;
-        clicked => { focus.focus(); root.toggle(); }
-    }
     focus := FocusScope {
         enabled: root.enabled;
         key-pressed(event) => {
@@ -218,6 +214,10 @@ export component CheckBox {
             }
             return reject;
         }
+    }
+    TouchArea {
+        enabled: root.enabled;
+        clicked => { focus.focus(); root.toggle(); }
     }
 }
 
@@ -274,20 +274,6 @@ export component Slider {
         border-width: focus.has-focus ? 2px : 1px;
         border-color: focus.has-focus ? Theme.highlight : Theme.border;
     }
-    touch := TouchArea {
-        enabled: root.enabled;
-        pointer-event(event) => {
-            if (event.kind == PointerEventKind.down) {
-                focus.focus();
-                root.set-value(root.value-at(self.mouse-x));
-            } else if (event.kind == PointerEventKind.up) {
-                root.released(root.value);
-            }
-        }
-        moved => {
-            if (self.pressed) { root.set-value(root.value-at(self.mouse-x)); }
-        }
-    }
     focus := FocusScope {
         enabled: root.enabled;
         key-pressed(event) => {
@@ -311,6 +297,20 @@ export component Slider {
             }
             root.released(root.value);
             return accept;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                focus.focus();
+                root.set-value(root.value-at(self.mouse-x));
+            } else if (event.kind == PointerEventKind.up) {
+                root.released(root.value);
+            }
+        }
+        moved => {
+            if (self.pressed) { root.set-value(root.value-at(self.mouse-x)); }
         }
     }
 }
@@ -401,9 +401,6 @@ export component ChoiceBox {
             }
         }
     }
-    TouchArea {
-        clicked => { focus.focus(); popup.show(); }
-    }
     focus := FocusScope {
         key-pressed(event) => {
             if (event.text == Key.DownArrow && root.current-index < root.model.length - 1) {
@@ -418,6 +415,9 @@ export component ChoiceBox {
             }
             return reject;
         }
+    }
+    TouchArea {
+        clicked => { focus.focus(); popup.show(); }
     }
     popup := PopupWindow {
         y: root.height;
@@ -466,6 +466,13 @@ export component SpinBox {
         root.value = max(root.minimum, min(root.maximum, root.value + delta));
         root.edited(root.value);
     }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow) { root.change(1); return accept; }
+            if (event.text == Key.DownArrow) { root.change(-1); return accept; }
+            return reject;
+        }
+    }
     HorizontalLayout {
         spacing: 4px;
         Button { text: "−"; min-width: 28px; enabled: root.value > root.minimum; clicked => { root.change(-1); } }
@@ -485,12 +492,5 @@ export component SpinBox {
             TouchArea { clicked => { focus.focus(); } }
         }
         Button { text: "+"; min-width: 28px; enabled: root.value < root.maximum; clicked => { root.change(1); } }
-    }
-    focus := FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.UpArrow) { root.change(1); return accept; }
-            if (event.text == Key.DownArrow) { root.change(-1); return accept; }
-            return reject;
-        }
     }
 }

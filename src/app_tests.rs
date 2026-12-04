@@ -177,6 +177,40 @@ fn table_selection_sorting_filter_and_retry_button() {
     assert_eq!(f.window.get_track_count_text(), "Playlist: 2 titles");
 }
 
+/// Real pointer clicks (press + release with hit-testing), not `invoke_*`: a
+/// FocusScope stacked above a button's TouchArea once swallowed every click.
+#[test]
+fn pointer_clicks_on_buttons_and_checkboxes_reach_the_controller() {
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::PointerEventButton;
+    let f = fixture();
+    f.window
+        .window()
+        .set_size(slint::LogicalSize::new(1100.0, 820.0));
+    f.window.show().unwrap();
+    let click = |label: &str| {
+        let element = ElementHandle::find_by_accessible_label(&f.window, label)
+            .find(|element| element.size().width > 0.0)
+            .unwrap_or_else(|| panic!("no visible element labelled {label}"));
+        element.mock_single_click(PointerEventButton::Left);
+    };
+    click("Play");
+    assert!(
+        f.window
+            .get_status_text()
+            .contains("Select a downloaded track before playing."),
+        "{}",
+        f.window.get_status_text()
+    );
+    assert!(f.window.get_feedback().row_count() > 0);
+    click("Clear log");
+    assert_eq!(f.window.get_feedback().row_count(), 0);
+    let randomize = f.window.get_randomize();
+    click("Randomize");
+    assert_ne!(f.window.get_randomize(), randomize);
+    f.window.hide().unwrap();
+}
+
 #[test]
 fn workflow_buttons_reach_the_controller() {
     let f = fixture();
