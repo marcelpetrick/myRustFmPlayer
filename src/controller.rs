@@ -1689,6 +1689,16 @@ impl AppController {
         self.continue_playback_from(&finished.cache_key());
     }
 
+    /// A track that cannot be decoded stops playback instead of continuing, so
+    /// several broken files never turn into a skip loop.
+    fn handle_playback_failed(&mut self, message: &str) {
+        if self.services.playback.stop().is_none() {
+            return;
+        }
+        self.clear_playback_ui();
+        self.ui.append_error(message);
+    }
+
     fn continue_playback_from(&mut self, cache_key: &str) {
         let next = if self.ui.randomize {
             let choose = &mut self.choose;
@@ -2008,6 +2018,7 @@ impl AppController {
         for event in self.services.playback.poll_events() {
             match event {
                 PlaybackEvent::Finished => self.handle_playback_finished(),
+                PlaybackEvent::Failed(message) => self.handle_playback_failed(&message),
             }
         }
         if self.services.playback.current_track().is_some() {

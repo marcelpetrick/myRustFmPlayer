@@ -773,6 +773,40 @@ fn playback_controls_and_continuation() {
 }
 
 #[test]
+fn undecodable_track_stops_instead_of_continuing() {
+    let mut h = harness(Options::default());
+    let dir = h.dir.path().to_path_buf();
+    h.controller.username_edited("me");
+    h.controller.commit_workflow_username("me");
+    h.controller.ui.set_tracks(vec![
+        downloaded_track(&dir, "A"),
+        downloaded_track(&dir, "B"),
+    ]);
+    h.controller.set_randomize(false);
+    h.controller.play_selected_track();
+    assert!(h.controller.ui.playback_active);
+    h.playback_events
+        .lock()
+        .unwrap()
+        .push(PlaybackEvent::Failed(
+            "Could not decode audio file: x".into(),
+        ));
+    h.controller.tick();
+    assert!(h.has_feedback("Could not decode audio file: x"));
+    assert!(!h.has_feedback("Continuing with"));
+    assert_eq!(h.controller.ui.now_playing, None);
+    assert!(!h.controller.ui.playback_active);
+    // A stale failure after stopping changes nothing.
+    h.playback_events
+        .lock()
+        .unwrap()
+        .push(PlaybackEvent::Failed("late".into()));
+    h.controller.tick();
+    assert!(!h.has_feedback("late"));
+    h.settle();
+}
+
+#[test]
 fn playing_an_unavailable_track_prepares_it_first() {
     let mut h = harness(Options::default());
     h.controller.username_edited("me");

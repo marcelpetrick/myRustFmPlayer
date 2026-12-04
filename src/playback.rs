@@ -30,10 +30,13 @@ pub const CHANNELS: u16 = 2;
 pub struct PlaybackError(pub String);
 
 /// Something the backend observed since the last poll.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlaybackEvent {
     /// The current track ended normally.
     Finished,
+    /// The current track could not be decoded; playback stops without
+    /// continuing to another track.
+    Failed(String),
 }
 
 /// Audio output used by [`PlaybackService`].
@@ -268,8 +271,10 @@ pub fn probe_duration_ms(path: &Path) -> u64 {
 pub struct FfmpegPcmStream {
     child: Child,
     reader: BufReader<std::process::ChildStdout>,
+    start_ms: u64,
     samples_read: Arc<AtomicU64>,
     finished: Arc<AtomicBool>,
+    failed: Arc<AtomicBool>,
 }
 
 impl std::fmt::Debug for FfmpegPcmStream {
@@ -310,8 +315,10 @@ impl FfmpegPcmStream {
         Ok(Self {
             child,
             reader: BufReader::with_capacity(64 * 1024, stdout),
+            start_ms,
             samples_read: Arc::new(AtomicU64::new(0)),
             finished: Arc::new(AtomicBool::new(false)),
+            failed: Arc::new(AtomicBool::new(false)),
         })
     }
 
@@ -326,6 +333,13 @@ impl FfmpegPcmStream {
     pub fn finished_flag(&self) -> Arc<AtomicBool> {
         Arc::clone(&self.finished)
     }
+
+    /// Flag set when the decoder ended with an error status, or produced no
+    /// audio at all from the start of the file (shared with the backend).
+    #[must_use]
+    pub fn failed_flag(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.failed)
+    }
 }
 
 impl Iterator for FfmpegPcmStream {
@@ -334,7 +348,15 @@ impl Iterator for FfmpegPcmStream {
     fn next(&mut self) -> Option<f32> {
         let mut bytes = [0_u8; 4];
         if self.reader.read_exact(&mut bytes).is_err() {
-            self.finished.store(true, Ordering::SeqCst);
+            if !self.finished.load(Ordering::SeqCst) {
+                let exited_cleanly = self.child.wait().is_ok_and(|status| status.success());
+                let nothing_decoded =
+                    self.start_ms == 0 && self.samples_read.load(Ordering::Relaxed) == 0;
+                if !exited_cleanly || nothing_decoded {
+                    self.failed.store(true, Ordering::SeqCst);
+                }
+                self.finished.store(true, Ordering::SeqCst);
+            }
             return None;
         }
         self.samples_read.fetch_add(1, Ordering::Relaxed);
@@ -379,6 +401,7 @@ struct Loaded {
     offset_ms: u64,
     samples_read: Arc<AtomicU64>,
     finished: Arc<AtomicBool>,
+    failed: Arc<AtomicBool>,
     reported: bool,
 }
 
@@ -422,6 +445,7 @@ impl FfmpegAudioBackend {
         let stream = FfmpegPcmStream::spawn(path, offset_ms)?;
         let samples_read = stream.samples_read();
         let finished = stream.finished_flag();
+        let failed = stream.failed_flag();
         let mixer = self.sink.as_ref().map(rodio::MixerDeviceSink::mixer);
         let Some(mixer) = mixer else {
             return Err(PlaybackError("Audio device is not available".into()));
@@ -441,6 +465,7 @@ impl FfmpegAudioBackend {
             offset_ms,
             samples_read,
             finished,
+            failed,
             reported: false,
         });
         Ok(())
@@ -520,6 +545,12 @@ impl PlaybackBackend for FfmpegAudioBackend {
         };
         if !loaded.reported && loaded.finished.load(Ordering::SeqCst) && loaded.player.empty() {
             loaded.reported = true;
+            if loaded.failed.load(Ordering::SeqCst) {
+                return vec![PlaybackEvent::Failed(format!(
+                    "Could not decode audio file: {}",
+                    loaded.path.display()
+                ))];
+            }
             return vec![PlaybackEvent::Finished];
         }
         Vec::new()
@@ -549,7 +580,16 @@ impl SilentBackend {
 
 impl PlaybackBackend for SilentBackend {
     fn play(&mut self, path: &Path) -> Result<(), PlaybackError> {
-        self.duration_ms = probe_duration_ms(path);
+        let duration_ms = probe_duration_ms(path);
+        if duration_ms == 0 {
+            // Without a known length the simulated track would end at once and
+            // continuation would skip through the library in a tight loop.
+            return Err(PlaybackError(format!(
+                "Could not read the duration of audio file: {}",
+                path.display()
+            )));
+        }
+        self.duration_ms = duration_ms;
         self.offset_ms = 0;
         self.paused_at = None;
         self.finished_reported = false;
@@ -854,6 +894,30 @@ pub(crate) mod tests {
         backend.stop();
         assert_eq!(backend.position_ms(), 0);
         let _ = backend_from_environment();
+    }
+
+    #[test]
+    fn broken_files_are_reported_as_failures() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let broken = dir.path().join("broken.webm");
+        std::fs::write(&broken, b"not audio at all").unwrap();
+        let mut silent = SilentBackend::new();
+        let error = silent.play(&broken).unwrap_err();
+        assert!(error.0.contains("Could not read the duration"), "{error}");
+        assert!(silent.poll_events().is_empty());
+
+        let stream = FfmpegPcmStream::spawn(&broken, 0).unwrap();
+        let (finished, failed) = (stream.finished_flag(), stream.failed_flag());
+        assert_eq!(stream.count(), 0);
+        assert!(finished.load(Ordering::SeqCst) && failed.load(Ordering::SeqCst));
+
+        // Seeking past the end of a good file is a normal end, not a failure.
+        let good = sine(dir.path());
+        let stream = FfmpegPcmStream::spawn(&good, 60_000).unwrap();
+        let (finished, failed) = (stream.finished_flag(), stream.failed_flag());
+        let _ = stream.count();
+        assert!(finished.load(Ordering::SeqCst));
+        assert!(!failed.load(Ordering::SeqCst));
     }
 
     #[test]
