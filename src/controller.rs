@@ -2364,6 +2364,17 @@ impl AppController {
                 self.ensure_automatic_download(&username);
             }
         }
+        if worker.kind == WorkerKind::Download
+            && !self
+                .workers
+                .values()
+                .any(|other| other.kind == WorkerKind::Download)
+        {
+            // A bulk download that ended with an error never reaches
+            // handle_tracks_downloaded; without this the flag would block
+            // automatic downloads until the username changes.
+            self.download_worker_active = false;
+        }
         if current && worker.kind == WorkerKind::Download {
             let tracks = self
                 .services

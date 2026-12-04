@@ -239,6 +239,16 @@ impl CommandRunner for SystemCommandRunner {
                 Err(error) => return Err(CommandError::Spawn(error.to_string())),
             }
         };
+        // A grandchild can keep the pipes open after the leader exited; reading
+        // stays bounded by the same timeout and cancellation, then the rest of
+        // the process group is killed so the readers see end of file.
+        while !(stdout.is_finished() && stderr.is_finished()) {
+            if cancel.is_cancelled() || started.elapsed() >= timeout {
+                signal_group(&child, libc::SIGKILL);
+                break;
+            }
+            std::thread::sleep(PROCESS_POLL.min(timeout));
+        }
         Ok(CommandOutput {
             status: status.code().unwrap_or(-1),
             stdout: stdout.join().unwrap_or_default(),
@@ -304,7 +314,7 @@ where
     D: FnMut(usize, R),
 {
     let concurrency = concurrency.max(1);
-    let (sender, receiver) = mpsc::channel::<(usize, R)>();
+    let (sender, receiver) = mpsc::channel::<(usize, Option<R>)>();
     let mut pending = items.into_iter().enumerate();
     let mut in_flight = 0;
     let mut started = 0;
@@ -318,8 +328,12 @@ where
                 let sender = sender.clone();
                 let work = &work;
                 scope.spawn(move || {
+                    // A panicking item must still be accounted for, or the
+                    // loop below would wait for its result forever.
+                    let result =
+                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(item))).ok();
                     // The receiver lives until every worker finished.
-                    let _ = sender.send((index, work(item)));
+                    let _ = sender.send((index, result));
                 });
                 in_flight += 1;
                 started += 1;
@@ -331,7 +345,10 @@ where
                 break;
             };
             in_flight -= 1;
-            on_done(index, result);
+            match result {
+                Some(result) => on_done(index, result),
+                None => log::error!("Work item {index} panicked; it was skipped"),
+            }
         }
     });
     started
@@ -464,6 +481,38 @@ mod tests {
             Err(CommandError::Cancelled)
         );
         assert!(started.elapsed() >= PROCESS_TERMINATE);
+        // The leader exits but a background grandchild keeps stdout open:
+        // reading ends with the timeout instead of hanging.
+        let started = Instant::now();
+        let output = runner
+            .run(
+                &command(&["sh", "-c", "echo early; sleep 30 & exit 0"]),
+                &CancelToken::new(),
+                Duration::from_millis(500),
+            )
+            .unwrap();
+        assert_eq!(output.status, 0);
+        assert_eq!(output.stdout.trim(), "early");
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn run_bounded_survives_a_panicking_item() {
+        let mut done = Vec::new();
+        let started = run_bounded(
+            vec![1, 2, 3],
+            2,
+            &CancelToken::new(),
+            |_| {},
+            |item: i32| {
+                assert!(item != 2, "boom");
+                item
+            },
+            |index, result| done.push((index, result)),
+        );
+        assert_eq!(started, 3);
+        done.sort_unstable();
+        assert_eq!(done, vec![(0, 1), (2, 3)]);
     }
 
     #[test]

@@ -148,7 +148,7 @@ impl YouTubeResolver {
         Ok(Track {
             youtube_url: None,
             status: TrackStatus::NotFound,
-            lookup_attempts: track.lookup_attempts + 1,
+            lookup_attempts: track.lookup_attempts.saturating_add(1),
             ..track.clone()
         })
     }
@@ -283,7 +283,7 @@ impl YouTubeResolver {
                 let track = result.unwrap_or_else(|error| Track {
                     youtube_url: None,
                     status: TrackStatus::LookupFailed,
-                    lookup_attempts: searching.lookup_attempts + 1,
+                    lookup_attempts: searching.lookup_attempts.saturating_add(1),
                     error: Some(error.0),
                     ..searching
                 });

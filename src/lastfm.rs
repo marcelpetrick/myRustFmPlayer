@@ -292,7 +292,14 @@ impl LastFmClient {
         format!("{}/user/{}/loved", self.base_url, percent_encode(username))
     }
 
-    fn api_call(&self, params: &[(&str, &str)], what: &str) -> Result<Value, LastFmError> {
+    /// `subject` is `"loved tracks"` or `"artist information"`; it selects the
+    /// upstream error wording for HTTP failures.
+    fn api_call(
+        &self,
+        params: &[(&str, &str)],
+        what: &str,
+        subject: &str,
+    ) -> Result<Value, LastFmError> {
         let attempts = self.retry.attempts.max(1);
         let mut attempt = 1;
         loop {
@@ -301,7 +308,7 @@ impl LastFmClient {
                 .http
                 .get(&self.api_url, params)
                 .map_err(|error| self.transport_error(&error))
-                .and_then(|response| self.check_status(&response, "loved tracks", &self.api_url))
+                .and_then(|response| self.check_status(&response, subject, &self.api_url))
                 .and_then(|response| {
                     serde_json::from_slice::<Value>(&response.body).map_err(|error| {
                         LastFmError::retryable(format!(
@@ -356,7 +363,8 @@ impl LastFmClient {
                  Last.fm returned HTTP status {status}"
             )
         };
-        if matches!(status, 502..=504) {
+        // Upstream also retries its pseudo status 600 (temporary unavailable).
+        if matches!(status, 502..=504 | 600) {
             Err(LastFmError::retryable(message))
         } else {
             Err(LastFmError::fatal(message))
@@ -384,7 +392,11 @@ impl LastFmClient {
             ("limit", limit.as_str()),
             ("page", page_text.as_str()),
         ];
-        let payload = self.api_call(&params, &format!("loved tracks of {username} page {page}"))?;
+        let payload = self.api_call(
+            &params,
+            &format!("loved tracks of {username} page {page}"),
+            "loved tracks",
+        )?;
         let parsed = parse_loved_tracks_payload(&payload, page)?;
         log::info!(
             "Fetched Last.fm API page {page} for {username}: tracks={} total={:?} pages={:?}",
@@ -524,7 +536,11 @@ impl LastFmClient {
             ("api_key", self.api_key.as_str()),
             ("format", "json"),
         ];
-        let payload = self.api_call(&params, &format!("artist info for {artist_name}"))?;
+        let payload = self.api_call(
+            &params,
+            &format!("artist info for {artist_name}"),
+            "artist information",
+        )?;
         let info = parse_artist_payload(&payload, artist_name, &self.base_url)?;
         let image_url = self.fetch_page_image_url(&info.page_url).or_else(|| {
             info.image_url
@@ -1151,6 +1167,22 @@ mod tests {
         let http = FakeHttp::new(vec![ok(404, "missing")]);
         let error = client(http).fetch_page("u", 1).unwrap_err();
         assert!(error.message.contains("HTTP status 404"));
+
+        // Upstream's pseudo status 600 is transient as well.
+        let http = FakeHttp::new(vec![ok(600, "later"), ok(200, &page(&[], 1, 1, "3"))]);
+        assert_eq!(client(http).fetch_loved_track_count("u").unwrap(), Some(3));
+
+        // Artist lookups report their own subject, as upstream does.
+        let http = FakeHttp::new(vec![ok(500, "boom")]);
+        let error = client(http).fetch_artist_image("A").unwrap_err();
+        assert!(
+            error
+                .message
+                .starts_with("Could not fetch Last.fm artist information from "),
+            "{}",
+            error.message
+        );
+        assert!(error.message.contains("HTTP status 500"));
 
         let http = FakeHttp::new(vec![ok(200, "not json"), ok(200, "{]"), ok(200, "x")]);
         assert!(

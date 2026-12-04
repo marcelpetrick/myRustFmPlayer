@@ -190,7 +190,7 @@ impl Track {
     #[must_use]
     pub fn increment_lookup_attempt(&self, error: Option<String>) -> Self {
         Self {
-            lookup_attempts: self.lookup_attempts + 1,
+            lookup_attempts: self.lookup_attempts.saturating_add(1),
             error,
             ..self.clone()
         }
@@ -200,7 +200,7 @@ impl Track {
     #[must_use]
     pub fn increment_download_attempt(&self, error: Option<String>) -> Self {
         Self {
-            download_attempts: self.download_attempts + 1,
+            download_attempts: self.download_attempts.saturating_add(1),
             error,
             ..self.clone()
         }
@@ -519,6 +519,20 @@ mod tests {
         let downloaded = t.increment_download_attempt(None);
         assert_eq!(downloaded.download_attempts, 1);
         assert_eq!(downloaded.error, None);
+        // Hostile saved counters saturate instead of overflowing.
+        let maxed = Track {
+            lookup_attempts: u32::MAX,
+            download_attempts: u32::MAX,
+            ..t
+        };
+        assert_eq!(
+            maxed.increment_lookup_attempt(None).lookup_attempts,
+            u32::MAX
+        );
+        assert_eq!(
+            maxed.increment_download_attempt(None).download_attempts,
+            u32::MAX
+        );
     }
 
     #[test]

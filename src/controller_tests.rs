@@ -773,6 +773,25 @@ fn playback_controls_and_continuation() {
 }
 
 #[test]
+fn failed_bulk_download_does_not_block_later_downloads() {
+    let mut h = harness(Options::default());
+    h.controller.username_edited("me");
+    h.controller.commit_workflow_username("me");
+    h.settle();
+    let path = h.repo().user_tracks_path("me").unwrap();
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, b"{ not json").unwrap();
+    h.controller.download_tracks("me", None, None);
+    assert!(h.controller.download_worker_active);
+    h.settle();
+    assert!(
+        !h.controller.download_worker_active,
+        "the failed worker must release the bulk-download flag"
+    );
+    h.settle();
+}
+
+#[test]
 fn undecodable_track_stops_instead_of_continuing() {
     let mut h = harness(Options::default());
     let dir = h.dir.path().to_path_buf();
