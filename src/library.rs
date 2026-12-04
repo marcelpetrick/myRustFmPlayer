@@ -228,23 +228,23 @@ impl Library {
     /// Visible tracks in display order (filtered and stably sorted).
     #[must_use]
     pub fn visible(&self) -> Vec<&Track> {
-        let mut visible: Vec<&Track> = self
+        let column = self.sort_column;
+        // Lowercase each sort key once instead of twice per comparison.
+        let mut keyed: Vec<(String, &Track)> = self
             .tracks
             .iter()
             .filter(|track| self.matches(track))
+            .map(|track| (cell_text(track, column).to_lowercase(), track))
             .collect();
-        let column = self.sort_column;
-        visible.sort_by(|left, right| {
-            let ordering = cell_text(left, column)
-                .to_lowercase()
-                .cmp(&cell_text(right, column).to_lowercase());
+        keyed.sort_by(|left, right| {
+            let ordering = left.0.cmp(&right.0);
             if self.sort_ascending {
                 ordering
             } else {
                 ordering.reverse()
             }
         });
-        visible
+        keyed.into_iter().map(|(_, track)| track).collect()
     }
 
     /// Rendered rows in display order.

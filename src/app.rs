@@ -260,13 +260,19 @@ pub fn sync(window: &MainWindow, controller: &AppController, last: &mut SyncStat
 
     let rows = ui.library.rows();
     let selected_index = rows.iter().position(|row| row.selected);
+    // One index per rebuild keeps the table O(n) instead of a scan per row.
+    let by_key: std::collections::HashMap<String, &crate::model::Track> = ui
+        .library
+        .tracks()
+        .iter()
+        .map(|track| (track.cache_key(), track))
+        .collect();
     let track_rows: Vec<TrackRow> = rows
         .iter()
         .map(|row| {
-            let retry = ui
-                .library
-                .track(&row.cache_key)
-                .and_then(retry_action)
+            let retry = by_key
+                .get(&row.cache_key)
+                .and_then(|track| retry_action(track))
                 .map(|action| action.label)
                 .unwrap_or_default();
             TrackRow {

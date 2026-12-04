@@ -239,26 +239,30 @@ pub fn linear_volume(volume_percent: u8) -> f32 {
     amplitude
 }
 
-/// Ask `ffprobe` for the duration of `path` in milliseconds.
+/// Upper bound for one `ffprobe` call; playback starts on the UI thread, so a
+/// stalled file system must not freeze the window.
+pub const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Ask `ffprobe` for the duration of `path` in milliseconds (0 when unknown,
+/// failed or timed out after [`PROBE_TIMEOUT`]).
 #[must_use]
 pub fn probe_duration_ms(path: &Path) -> u64 {
-    let output = Command::new("ffprobe")
-        .args([
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "default=nw=1:nk=1",
-        ])
-        .arg(path)
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output();
-    output
+    use crate::work::{CancelToken, CommandRunner as _, SystemCommandRunner};
+    let command = [
+        "ffprobe".to_owned(),
+        "-v".to_owned(),
+        "error".to_owned(),
+        "-show_entries".to_owned(),
+        "format=duration".to_owned(),
+        "-of".to_owned(),
+        "default=nw=1:nk=1".to_owned(),
+        path.to_string_lossy().into_owned(),
+    ];
+    SystemCommandRunner
+        .run(&command, &CancelToken::new(), PROBE_TIMEOUT)
         .ok()
-        .and_then(|output| String::from_utf8(output.stdout).ok())
-        .and_then(|text| text.trim().parse::<f64>().ok())
+        .filter(|output| output.status == 0)
+        .and_then(|output| output.stdout.trim().parse::<f64>().ok())
         .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
         .map_or(0, |seconds| {
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]

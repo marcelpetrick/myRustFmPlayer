@@ -215,18 +215,12 @@ impl AppSettings {
     }
 
     fn set(&self, key: &str, value: &str) {
-        let text = {
-            let mut store = self.lock();
-            store.set(key, value);
-            store.to_text()
-        };
-        let write = || -> std::io::Result<()> {
-            if let Some(parent) = self.path.parent() {
-                fs::create_dir_all(parent)?;
-            }
-            fs::write(&self.path, text)
-        };
-        if let Err(error) = write() {
+        // The write happens under the lock so concurrent setters cannot reorder
+        // their files, and atomically (temporary file + rename) like Qt's
+        // QSaveFile, because upstream reads the same file.
+        let mut store = self.lock();
+        store.set(key, value);
+        if let Err(error) = write_atomically(&self.path, &store.to_text()) {
             log::warn!(
                 "Could not save settings to {}: {error}",
                 self.path.display()
@@ -412,6 +406,28 @@ pub fn clamp_download_concurrency(value: i64) -> u8 {
     .unwrap_or(DEFAULT_DOWNLOAD_CONCURRENCY)
 }
 
+/// Replace `path` with `text` via a synced temporary file in the same folder,
+/// keeping the permissions of an existing file.
+fn write_atomically(path: &Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write as _;
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent)?;
+    let mut temp = tempfile::Builder::new()
+        .prefix(".settings.")
+        .suffix(".tmp")
+        .tempfile_in(parent)?;
+    temp.write_all(text.as_bytes())?;
+    if let Ok(metadata) = fs::metadata(path) {
+        temp.as_file().set_permissions(metadata.permissions())?;
+    }
+    temp.as_file().sync_all()?;
+    temp.persist(path).map_err(|error| error.error)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -421,6 +437,33 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let settings = AppSettings::open(Some(dir.path().join("cfg/app.conf")));
         (dir, settings)
+    }
+
+    #[test]
+    fn writes_are_atomic_and_keep_permissions() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("cfg").join("player.conf");
+        let settings = AppSettings::open(Some(path.clone()));
+        settings.set_muted(true);
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        settings.set_volume_percent(30);
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o640
+        );
+        let names: Vec<String> = fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            names,
+            vec!["player.conf".to_owned()],
+            "no temporary file left"
+        );
+        let reopened = AppSettings::open(Some(path));
+        assert!(reopened.muted());
+        assert_eq!(reopened.volume_percent(), 30);
     }
 
     #[test]
