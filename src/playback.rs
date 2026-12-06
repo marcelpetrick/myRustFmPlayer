@@ -411,28 +411,18 @@ struct Loaded {
 }
 
 /// An opened audio output: keeps the device alive and hands out its mixer.
-trait AudioOutput: Send {
+pub trait AudioOutput: Send {
+    /// The mixer that players connect to.
     fn mixer(&self) -> &rodio::mixer::Mixer;
 }
 
-impl AudioOutput for rodio::MixerDeviceSink {
-    fn mixer(&self) -> &rodio::mixer::Mixer {
-        rodio::MixerDeviceSink::mixer(self)
-    }
-}
+/// Opens the audio output on first use. The real opener (the system's default
+/// device) lives in `main.rs`: whether it succeeds depends on the machine.
+pub type OutputOpener = fn() -> Result<Box<dyn AudioOutput>, PlaybackError>;
 
-/// Opens the audio output on first use.
-type OutputOpener = fn() -> Result<Box<dyn AudioOutput>, PlaybackError>;
-
-fn device_error(error: impl std::fmt::Display) -> PlaybackError {
+/// The error for an audio device that cannot be opened.
+pub fn device_error(error: impl std::fmt::Display) -> PlaybackError {
     PlaybackError(format!("Could not open the audio device: {error}"))
-}
-
-/// Open the system's default audio device.
-fn open_default_output() -> Result<Box<dyn AudioOutput>, PlaybackError> {
-    let mut sink = rodio::DeviceSinkBuilder::open_default_sink().map_err(device_error)?;
-    sink.log_on_drop(false);
-    Ok(Box::new(sink))
 }
 
 /// The real backend: `ffmpeg` decodes, `rodio` plays on the default device.
@@ -447,13 +437,9 @@ pub struct FfmpegAudioBackend {
 }
 
 impl FfmpegAudioBackend {
-    /// A backend that opens the audio device on first use.
+    /// A backend that opens its audio output with `open_output` on first use.
     #[must_use]
-    pub fn new() -> Self {
-        Self::with_output(open_default_output)
-    }
-
-    fn with_output(open_output: OutputOpener) -> Self {
+    pub fn new(open_output: OutputOpener) -> Self {
         Self {
             open_output,
             output: None,
@@ -502,12 +488,6 @@ impl FfmpegAudioBackend {
             reported: false,
         });
         Ok(())
-    }
-}
-
-impl Default for FfmpegAudioBackend {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
@@ -698,14 +678,17 @@ impl PlaybackBackend for SilentBackend {
 
 /// The backend selected by `MY_RUST_FM_PLAYER_AUDIO` (`null` = silent).
 #[must_use]
-pub fn backend_from_environment() -> Box<dyn PlaybackBackend> {
-    backend_for(std::env::var("MY_RUST_FM_PLAYER_AUDIO").ok().as_deref())
+pub fn backend_from_environment(open_output: OutputOpener) -> Box<dyn PlaybackBackend> {
+    backend_for(
+        std::env::var("MY_RUST_FM_PLAYER_AUDIO").ok().as_deref(),
+        open_output,
+    )
 }
 
-fn backend_for(setting: Option<&str>) -> Box<dyn PlaybackBackend> {
+fn backend_for(setting: Option<&str>, open_output: OutputOpener) -> Box<dyn PlaybackBackend> {
     match setting {
         Some("null") => Box::new(SilentBackend::new()),
-        _ => Box::new(FfmpegAudioBackend::new()),
+        _ => Box::new(FfmpegAudioBackend::new(open_output)),
     }
 }
 
@@ -961,7 +944,7 @@ pub(crate) mod tests {
         assert!(backend.poll_events().is_empty());
         backend.stop();
         assert_eq!(backend.position_ms(), 0);
-        let _ = backend_from_environment();
+        let _ = backend_from_environment(muted_output);
     }
 
     #[test]
@@ -990,7 +973,7 @@ pub(crate) mod tests {
 
     #[test]
     fn real_backend_without_track_is_inert() {
-        let mut backend = FfmpegAudioBackend::default();
+        let mut backend = FfmpegAudioBackend::new(muted_output);
         assert_eq!(backend.volume, 100);
         backend.pause();
         backend.resume();
@@ -1007,15 +990,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn default_output_opens_or_fails_cleanly() {
-        // Only opens the device (nothing is played); CI machines have no
-        // sound card, where opening must fail with a clear message.
-        let opened = open_default_output().map(|output| output.mixer().clone());
-        let error = opened.err().map(|error| error.0);
-        assert!(
-            error.as_ref().is_none_or(|e| e.contains("audio device")),
-            "{error:?}"
-        );
+    fn device_errors_name_the_audio_device() {
         assert_eq!(
             device_error("no card").0,
             "Could not open the audio device: no card"
@@ -1044,7 +1019,7 @@ pub(crate) mod tests {
     #[test]
     fn real_backend_reports_a_missing_device() {
         let dir = tempfile::TempDir::new().unwrap();
-        let mut backend = FfmpegAudioBackend::with_output(missing_output);
+        let mut backend = FfmpegAudioBackend::new(missing_output);
         let error = backend.play(&sine(dir.path())).unwrap_err();
         assert_eq!(error.0, "Could not open the audio device: no card");
         assert!(backend.output.is_none() && backend.loaded.is_none());
@@ -1054,7 +1029,7 @@ pub(crate) mod tests {
     fn real_backend_starts_seeks_and_keeps_pause_state() {
         let dir = tempfile::TempDir::new().unwrap();
         let path = sine(dir.path());
-        let mut backend = FfmpegAudioBackend::with_output(muted_output);
+        let mut backend = FfmpegAudioBackend::new(muted_output);
         backend.play(&path).unwrap();
         assert!(backend.duration_ms() > 0);
         assert!(backend.output.is_some());
@@ -1082,7 +1057,7 @@ pub(crate) mod tests {
     #[test]
     fn audio_setting_selects_the_backend() {
         for setting in [None, Some("null"), Some("rodio")] {
-            let mut backend = backend_for(setting);
+            let mut backend = backend_for(setting, muted_output);
             assert_eq!(backend.position_ms(), 0);
             assert!(backend.seek(1).is_err(), "nothing loaded yet");
         }
@@ -1137,7 +1112,7 @@ pub(crate) mod tests {
     /// A real backend with a device-less `rodio` player already loaded.
     fn loaded_backend() -> (FfmpegAudioBackend, rodio::queue::SourcesQueueOutput) {
         let (player, output) = rodio::Player::new();
-        let mut backend = FfmpegAudioBackend::new();
+        let mut backend = FfmpegAudioBackend::new(muted_output);
         backend.duration_ms = 5000;
         backend.loaded = Some(Loaded {
             path: PathBuf::from("/music/a.webm"),

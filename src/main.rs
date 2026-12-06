@@ -5,6 +5,7 @@
 
 use my_rust_fm_player::app;
 use my_rust_fm_player::cli::{self, Command};
+use my_rust_fm_player::playback::{AudioOutput, PlaybackError, device_error};
 use my_rust_fm_player::settings::AppSettings;
 use slint::ComponentHandle;
 use std::path::Path;
@@ -45,8 +46,25 @@ fn run(screenshot: Option<&Path>) -> Result<(), String> {
     let settings = Arc::new(AppSettings::open(None));
     let ui = app::initial_ui_state(&settings);
     let (window, controller) =
-        app::build(app::production_services(settings), ui).map_err(|error| error.to_string())?;
+        app::build(app::production_services(settings, open_default_audio), ui)
+            .map_err(|error| error.to_string())?;
     let _timers = app::attach(&window, &controller, screenshot);
     window.show().map_err(|error| error.to_string())?;
     slint::run_event_loop().map_err(|error| error.to_string())
+}
+
+/// The system's default audio device; keeping it opens the device for playback.
+struct DefaultAudioDevice(rodio::MixerDeviceSink);
+
+impl AudioOutput for DefaultAudioDevice {
+    fn mixer(&self) -> &rodio::mixer::Mixer {
+        self.0.mixer()
+    }
+}
+
+/// Open the system's default audio device (machine-dependent, hence not in the library).
+fn open_default_audio() -> Result<Box<dyn AudioOutput>, PlaybackError> {
+    let mut sink = rodio::DeviceSinkBuilder::open_default_sink().map_err(device_error)?;
+    sink.log_on_drop(false);
+    Ok(Box::new(DefaultAudioDevice(sink)))
 }

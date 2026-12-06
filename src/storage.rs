@@ -653,7 +653,7 @@ fn remove_if_exists(path: &Path) -> StorageResult<()> {
 pub fn atomic_write_json(path: &Path, value: &Value) -> StorageResult<()> {
     let fail =
         |error: io::Error| StorageError(format!("Could not write {}: {error}", path.display()));
-    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    let parent = path.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(parent).map_err(fail)?;
     let name = path
         .file_name()
@@ -663,8 +663,8 @@ pub fn atomic_write_json(path: &Path, value: &Value) -> StorageResult<()> {
         .suffix(".tmp")
         .tempfile_in(parent)
         .map_err(fail)?;
-    let mut text =
-        serde_json::to_string_pretty(value).map_err(|error| StorageError(error.to_string()))?;
+    // A `Value` always serializes; `{:#}` is serde_json's pretty printer (2 spaces).
+    let mut text = format!("{value:#}");
     text.push('\n');
     temp.write_all(text.as_bytes()).map_err(fail)?;
     temp.as_file().sync_all().map_err(fail)?;

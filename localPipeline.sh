@@ -18,7 +18,7 @@ if [[ -d "${HOME}/.cargo/bin" ]]; then
     PATH="${HOME}/.cargo/bin:${PATH}"
 fi
 
-COVERAGE_MIN="${COVERAGE_MIN:-95}"
+COVERAGE_MIN="${COVERAGE_MIN:-100}"
 RUN_APP=true
 RUN_DOCKER=auto
 REPORT_DIR=""
@@ -118,7 +118,8 @@ run_tests_with_coverage() {
         --summary-only
 }
 
-# main.rs only starts the event loop and Slint's generated code lives in target/;
+# main.rs only builds the real services (audio device, network, processes) and runs the
+# winit event loop, and Slint's generated code lives in target/;
 # both are exercised by the ui-smoke and end-to-end stages instead.
 COVERAGE_IGNORE_REGEX='(src/main\.rs|/target/|/out/)'
 

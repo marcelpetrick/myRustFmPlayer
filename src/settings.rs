@@ -451,7 +451,7 @@ fn write_atomically(path: &Path, text: &str) -> std::io::Result<()> {
         temp.as_file().set_permissions(metadata.permissions())?;
     }
     temp.as_file().sync_all()?;
-    temp.persist(path).map_err(|error| error.error)?;
+    temp.persist(path)?;
     Ok(())
 }
 

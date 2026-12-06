@@ -201,6 +201,11 @@ struct CallEntry {
     cancelled: bool,
 }
 
+/// Random row choice for randomized playback (0 for an empty list).
+fn default_choose(len: usize) -> usize {
+    crate::random::index(len).unwrap_or(0)
+}
+
 /// The application controller.
 pub struct AppController {
     /// Everything the window shows.
@@ -283,7 +288,7 @@ impl AppController {
             scrobble_seek_start_ms: 0,
             playback_start_time: None,
             artist_image_cache: HashMap::new(),
-            choose: Box::new(|len| crate::random::index(len).unwrap_or(0)),
+            choose: Box::new(default_choose),
         }
     }
 
@@ -1965,6 +1970,29 @@ impl AppController {
     where
         F: FnOnce(&dyn Fn(WorkflowEvent), CancelToken) + Send + 'static,
     {
+        let (id, cancel) = self.register_worker(kind, username, fetch_control);
+        let sender = self.sender.clone();
+        let handle = std::thread::Builder::new()
+            .name(format!("{kind:?}-worker"))
+            .spawn(move || {
+                let emit = |event| {
+                    // The receiver lives as long as the controller.
+                    let _ = sender.send(Message::Workflow(id, event));
+                };
+                body(&emit, cancel);
+                let _ = sender.send(Message::WorkflowFinished(id));
+            });
+        self.adopt_worker_thread(id, handle);
+        id
+    }
+
+    /// Book-keeping for a new worker: its id and cancel token.
+    fn register_worker(
+        &mut self,
+        kind: WorkerKind,
+        username: &str,
+        fetch_control: Option<Arc<FetchControl>>,
+    ) -> (u64, CancelToken) {
         log::info!("Preparing {kind:?} worker on background thread");
         self.running_worker_count += 1;
         self.ui.set_workflow_enabled(false);
@@ -1983,19 +2011,7 @@ impl AppController {
         if kind != WorkerKind::Fetch {
             self.ui.set_youtube_work_state(true, false, false);
         }
-        let sender = self.sender.clone();
-        let handle = std::thread::Builder::new()
-            .name(format!("{kind:?}-worker"))
-            .spawn(move || {
-                let emit = |event| {
-                    // The receiver lives as long as the controller.
-                    let _ = sender.send(Message::Workflow(id, event));
-                };
-                body(&emit, cancel);
-                let _ = sender.send(Message::WorkflowFinished(id));
-            });
-        self.adopt_worker_thread(id, handle);
-        id
+        (id, cancel)
     }
 
     /// Keep the worker thread, or report a failed spawn and finish the worker.
@@ -2071,16 +2087,12 @@ impl AppController {
         let deadline = Instant::now() + timeout;
         loop {
             self.tick();
-            if done(self) {
-                return true;
+            let finished = done(self);
+            if finished || deadline_passed_after_pause(deadline) {
+                return finished;
             }
-            if Instant::now() >= deadline {
-                return false;
-            }
-            std::thread::sleep(Duration::from_millis(10));
         }
     }
-
     /// Whether any worker or service call is still running.
     #[must_use]
     pub fn is_busy(&self) -> bool {
@@ -2457,7 +2469,10 @@ impl AppController {
         for call in self.calls.values_mut() {
             call.cancelled = true;
         }
-        join_until(self.threads.drain(..), Instant::now() + SHUTDOWN_TIMEOUT);
+        join_until(
+            std::mem::take(&mut self.threads),
+            Instant::now() + SHUTDOWN_TIMEOUT,
+        );
         let _ = self.services.playback.stop();
         self.services.settings.set_last_username(&self.ui.username);
         if !self.services.settings.keep_data_on_quit() {
@@ -2466,8 +2481,17 @@ impl AppController {
     }
 }
 
+/// True once `deadline` has passed; otherwise waits a moment and returns false.
+fn deadline_passed_after_pause(deadline: Instant) -> bool {
+    if Instant::now() >= deadline {
+        return true;
+    }
+    std::thread::sleep(Duration::from_millis(10));
+    false
+}
+
 /// Join the threads that finish before `deadline`; leave the others detached.
-fn join_until(threads: impl Iterator<Item = JoinHandle<()>>, deadline: Instant) {
+fn join_until(threads: Vec<JoinHandle<()>>, deadline: Instant) {
     for handle in threads {
         while !handle.is_finished() && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(10));

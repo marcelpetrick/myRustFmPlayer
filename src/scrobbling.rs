@@ -547,7 +547,7 @@ mod tests {
         let http = Arc::new(FakeHttp {
             responses: Mutex::new(responses.into()),
             requests: Mutex::new(Vec::new()),
-            before_answer: Box::new(|| {}),
+            before_answer: Box::new(std::thread::yield_now),
         });
         let service = ScrobblingService::new(http.clone(), "key", "secret", session, user, true)
             .with_api_url("https://api.test/");
@@ -585,7 +585,7 @@ mod tests {
             Arc::new(FakeHttp {
                 responses: Mutex::new(VecDeque::new()),
                 requests: Mutex::new(Vec::new()),
-                before_answer: Box::new(|| {}),
+                before_answer: Box::new(std::thread::yield_now),
             }),
             "key",
             "",
@@ -702,7 +702,7 @@ mod tests {
             Arc::new(FakeHttp {
                 responses: Mutex::new(VecDeque::new()),
                 requests: Mutex::new(Vec::new()),
-                before_answer: Box::new(|| {}),
+                before_answer: Box::new(std::thread::yield_now),
             }),
             "",
             "",
@@ -720,7 +720,7 @@ mod tests {
         let http = Arc::new(FakeHttp {
             responses: Mutex::new(vec![reply(&json!({"token": "t"}))].into()),
             requests: Mutex::new(Vec::new()),
-            before_answer: Box::new(|| {}),
+            before_answer: Box::new(std::thread::yield_now),
         });
         let service = Arc::new(ScrobblingService::new(
             http.clone(),

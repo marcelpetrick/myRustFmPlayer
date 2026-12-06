@@ -185,6 +185,13 @@ pub enum CommandError {
     Spawn(String),
 }
 
+/// Waiting for a started process can fail when the system loses track of it.
+impl From<std::io::Error> for CommandError {
+    fn from(error: std::io::Error) -> Self {
+        Self::Spawn(error.to_string())
+    }
+}
+
 /// Runs external commands; replaced by scripted fakes in tests.
 pub trait CommandRunner: Send + Sync {
     /// Run `command` (program plus arguments, never through a shell).
@@ -233,8 +240,7 @@ impl CommandRunner for SystemCommandRunner {
                 terminate(&mut child);
                 return Err(CommandError::TimedOut(timeout.as_secs()));
             }
-            let waited = child.try_wait();
-            if let Some(status) = waited.map_err(|e| CommandError::Spawn(e.to_string()))? {
+            if let Some(status) = child.try_wait()? {
                 break status;
             }
             std::thread::sleep(PROCESS_POLL.min(timeout));
@@ -572,6 +578,18 @@ mod tests {
         );
         assert_eq!(started, 1);
         let (none, token) = (Vec::<i32>::new(), CancelToken::new());
-        assert_eq!(run_bounded(none, 3, &token, |_| {}, |i| i, |_, _| {}), 0);
+        assert_eq!(
+            run_bounded(none, 3, &token, drop, std::convert::identity, ignore),
+            0
+        );
+        ignore(0, 0);
+    }
+
+    fn ignore(_: usize, _: i32) {}
+
+    #[test]
+    fn a_failing_wait_is_reported_as_a_spawn_error() {
+        let error = CommandError::from(std::io::Error::other("child vanished"));
+        assert!(matches!(&error, CommandError::Spawn(message) if message == "child vanished"));
     }
 }

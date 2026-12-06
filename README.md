@@ -33,7 +33,7 @@ The screenshot is rendered by the real binary from a demo library
 
 ## Product Status
 
-Current version: `0.4.7` — feature-complete rewrite of upstream `v0.0.214`.
+Current version: `0.4.8` — feature-complete rewrite of upstream `v0.0.214`.
 
 Every workflow of the pinned upstream release is ported and replayed by automated
 checks; see the [behavior record](docs/BEHAVIOR_RECORD.md) for the workflow-by-workflow
@@ -197,7 +197,7 @@ GHCR package did not exist yet.)
 | format | `cargo fmt --check` |
 | clippy | all targets, warnings are errors |
 | audit | `cargo audit`: no known RustSec vulnerability in `Cargo.lock` (unmaintained notices are listed, not fatal) |
-| tests | unit, integration and end-to-end tests under `cargo llvm-cov`, ≥ 95 % line coverage |
+| tests | unit, integration and end-to-end tests under `cargo llvm-cov`, 100 % line coverage (gate) |
 | docs | `cargo doc` with warnings as errors |
 | release | `cargo build --release --locked` |
 | smoke | `--version` and `--self-check` of the release binary |

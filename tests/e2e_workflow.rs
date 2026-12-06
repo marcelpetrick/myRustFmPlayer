@@ -158,8 +158,11 @@ fn user_fetches_downloads_and_plays_loved_tracks() {
     let settings = Arc::new(AppSettings::open(None));
     assert!(settings.path().starts_with(sandbox.path()));
     let ui = app::initial_ui_state(&settings);
-    let (window, controller) =
-        app::build(app::production_services(Arc::clone(&settings)), ui).unwrap();
+    let (window, controller) = app::build(
+        app::production_services(Arc::clone(&settings), no_audio_device),
+        ui,
+    )
+    .unwrap();
     assert!(
         window.get_dependency_ok(),
         "fake yt-dlp plus real ffmpeg/ffprobe are on PATH"
@@ -240,4 +243,15 @@ fn user_fetches_downloads_and_plays_loved_tracks() {
 
     window.invoke_quit();
     assert_eq!(AppSettings::open(None).last_username(), "e2e-user");
+}
+
+/// The e2e run uses the silent backend (`MY_RUST_FM_PLAYER_AUDIO=null`) and never
+/// opens a device.
+fn no_audio_device() -> Result<
+    Box<dyn my_rust_fm_player::playback::AudioOutput>,
+    my_rust_fm_player::playback::PlaybackError,
+> {
+    Err(my_rust_fm_player::playback::device_error(
+        "not used in the e2e test",
+    ))
 }

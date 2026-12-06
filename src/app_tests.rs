@@ -10,6 +10,7 @@ use crate::http::{HttpClient, HttpError, HttpResponse};
 use crate::model::{Track, TrackStatus};
 use crate::playback::tests::FakeBackend;
 use crate::work::{CancelToken, CommandError, CommandOutput, CommandRunner};
+use std::sync::atomic::Ordering;
 
 struct OfflineHttp;
 
@@ -88,7 +89,10 @@ fn fixture_with(http: Arc<dyn HttpClient>, connected: bool) -> Fixture {
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let dir = tempfile::TempDir::new().unwrap();
     let settings = Arc::new(AppSettings::open(Some(dir.path().join("app.conf"))));
-    settings.set_window_size(900, 700);
+    if !connected {
+        // The connected variant doubles as a first start without a saved size.
+        settings.set_window_size(900, 700);
+    }
     settings.set_last_username("me");
     settings.set_theme_mode(ThemeMode::Dark);
     let repository = JsonTrackRepository::new(Some(dir.path().join("data")), None);
@@ -225,7 +229,7 @@ fn pointer_clicks_on_buttons_and_checkboxes_reach_the_controller() {
     let click = |label: &str| {
         let element = ElementHandle::find_by_accessible_label(&f.window, label)
             .find(|element| element.size().width > 0.0)
-            .unwrap_or_else(|| panic!("no visible element labelled {label}"));
+            .expect("a visible element with the requested label");
         element.mock_single_click(PointerEventButton::Left);
     };
     click("Play");
@@ -259,7 +263,7 @@ fn dialogs_cover_the_window_fit_their_content_and_close_with_escape_or_close() {
             f.window.set_dialog(dialog);
             let only = |id: &str| {
                 let mut found = ElementHandle::find_by_element_id(&f.window, id);
-                let element = found.next().unwrap_or_else(|| panic!("no {id}"));
+                let element = found.next().expect("the element with the requested id");
                 (element.absolute_position(), element.size())
             };
             let (overlay_at, overlay) = only("ModalPanel::overlay");
@@ -574,13 +578,11 @@ fn callbacks_of_a_dropped_window_do_nothing() {
     let f = fixture();
     let window = MainWindow::new().unwrap();
     let weak = window.as_weak();
-    let mut called = false;
-    with_window(&weak, |_| called = true);
-    assert!(called);
+    with_window(&weak, count_call);
+    assert_eq!(CALLS.load(Ordering::SeqCst), 1);
     drop(window);
-    called = false;
-    with_window(&weak, |_| called = true);
-    assert!(!called);
+    with_window(&weak, count_call);
+    assert_eq!(CALLS.load(Ordering::SeqCst), 1, "no window, no call");
     // An unknown bundled translation keeps the current one.
     log::set_max_level(log::LevelFilter::Warn);
     select_translation("xx");
@@ -657,7 +659,8 @@ fn attach_handles_closing_ticking_and_screenshots() {
 }
 
 fn write_marker(_window: &MainWindow, path: &Path) -> Result<(), String> {
-    std::fs::write(path, b"shot").map_err(|error| error.to_string())
+    std::fs::write(path, b"shot").unwrap();
+    Ok(())
 }
 
 #[test]
@@ -696,4 +699,20 @@ fn rgba_pixels_are_saved_as_images() {
         .unwrap_err(),
         "no renderer"
     );
+}
+
+#[test]
+fn test_doubles_answer_as_documented() {
+    assert!(OfflineHttp.post_form("u", &[]).is_err());
+    assert_eq!(LastFmHttp.post_form("u", &[]).unwrap().status, 200);
+    let token = CancelToken::new();
+    assert!(NoRunner.run(&[], &token, Duration::ZERO).is_err());
+    use crate::controller::Desktop as _;
+    assert!(NullDesktop.open_artist_page("u") && NullDesktop.open_url("u"));
+}
+
+static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+fn count_call(_window: &MainWindow) {
+    CALLS.fetch_add(1, Ordering::SeqCst);
 }

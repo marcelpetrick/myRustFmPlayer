@@ -1085,18 +1085,18 @@ mod tests {
         assert!(control.is_stopped());
         assert!(
             client
-                .fetch_loved_tracks("u", None, &mut |_| {}, &mut |_| {}, &control)
+                .fetch_loved_tracks("u", None, &mut drop, &mut drop, &control)
                 .unwrap()
                 .is_empty()
         );
         assert!(
             client
-                .fetch_loved_tracks("", None, &mut |_| {}, &mut |_| {}, &control)
+                .fetch_loved_tracks("", None, &mut drop, &mut drop, &control)
                 .is_err()
         );
         assert!(
             client
-                .fetch_loved_tracks("u", Some(0), &mut |_| {}, &mut |_| {}, &control)
+                .fetch_loved_tracks("u", Some(0), &mut drop, &mut drop, &control)
                 .is_err()
         );
         assert!(

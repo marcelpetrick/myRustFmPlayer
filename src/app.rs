@@ -40,7 +40,10 @@ pub type SharedController = Rc<RefCell<AppController>>;
 
 /// Build the production services from the real environment.
 #[must_use]
-pub fn production_services(settings: Arc<AppSettings>) -> Services {
+pub fn production_services(
+    settings: Arc<AppSettings>,
+    open_audio: crate::playback::OutputOpener,
+) -> Services {
     let http: Arc<dyn crate::http::HttpClient> = Arc::new(UreqHttpClient::default());
     Services {
         repository: Arc::new(JsonTrackRepository::new(None, None)),
@@ -48,7 +51,7 @@ pub fn production_services(settings: Arc<AppSettings>) -> Services {
         lastfm: Arc::new(LastFmClient::new(Arc::clone(&http))),
         http,
         runner: Arc::new(SystemCommandRunner),
-        playback: PlaybackService::new(crate::playback::backend_from_environment()),
+        playback: PlaybackService::new(crate::playback::backend_from_environment(open_audio)),
         desktop: Box::new(SystemDesktop),
         dependency_checker: Box::new(check_required_tools),
         credentials: lastfm_api_credentials(),

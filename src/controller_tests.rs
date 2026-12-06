@@ -1266,7 +1266,7 @@ fn ui_track(h: &Harness, artist: &str) -> Track {
         .iter()
         .find(|t| t.artist == artist)
         .cloned()
-        .unwrap_or_else(|| panic!("no visible track by {artist}"))
+        .expect("a track by the requested artist")
 }
 
 fn not_found_elsewhere() -> Track {
@@ -1704,8 +1704,8 @@ fn scrobble_parameters_threshold_and_timeline() {
             {
                 recorded.lock().unwrap().push((
                     method.to_owned(),
-                    get("timestamp").or_else(|| get("timestamp[0]")),
-                    get("duration").or_else(|| get("duration[0]")),
+                    get("timestamp").or(get("timestamp[0]")),
+                    get("duration").or(get("duration[0]")),
                 ));
             }
             lastfm_route()(url, query)
@@ -1820,16 +1820,15 @@ fn committed(options: Options) -> Harness {
     h
 }
 
-thread_local! {
-    static SPAWNED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
-}
+/// Spawned commands per test thread (tests run in parallel).
+static SPAWNED: Mutex<Vec<(std::thread::ThreadId, String)>> = Mutex::new(Vec::new());
 
 fn record_spawn(program: &str, args: &[&str]) -> bool {
-    SPAWNED.with(|spawned| {
-        spawned
-            .borrow_mut()
-            .push(format!("{program} {}", args.join(" ")));
-    });
+    let line = format!("{program} {}", args.join(" "));
+    SPAWNED
+        .lock()
+        .unwrap()
+        .push((std::thread::current().id(), line));
     true
 }
 
@@ -1838,7 +1837,11 @@ fn record_spawn_without_firefox(program: &str, args: &[&str]) -> bool {
 }
 
 fn take_spawned() -> Vec<String> {
-    SPAWNED.with(|spawned| std::mem::take(&mut *spawned.borrow_mut()))
+    let me = std::thread::current().id();
+    let mut spawned = SPAWNED.lock().unwrap();
+    let (mine, others): (Vec<_>, Vec<_>) = spawned.drain(..).partition(|(id, _)| *id == me);
+    *spawned = others;
+    mine.into_iter().map(|(_, line)| line).collect()
 }
 
 #[test]
@@ -2004,7 +2007,7 @@ fn join_until_leaves_unfinished_threads_behind() {
         std::thread::yield_now();
     }
     let started = Instant::now();
-    join_until([finished, blocked].into_iter(), Instant::now());
+    join_until(vec![finished, blocked], Instant::now());
     assert!(started.elapsed() < Duration::from_secs(1));
     release.send(()).unwrap();
 }
@@ -2330,4 +2333,27 @@ fn fetch_survives_an_unwritable_journal() {
     h.controller.fetch_loved_tracks();
     h.settle();
     assert!(h.has_feedback("Fetch progress for me"));
+}
+
+#[test]
+fn default_random_choice_stays_inside_the_list() {
+    assert_eq!(default_choose(0), 0);
+    assert_eq!(default_choose(1), 0);
+    assert!((0..50).all(|_| default_choose(3) < 3));
+}
+
+#[test]
+fn production_download_manager_uses_the_configured_browser_cookies() {
+    let mut h = harness(Options::default());
+    h.controller
+        .services
+        .settings
+        .set_ytdlp_cookies_browser("firefox");
+    // Production has no test sleeper: the manager keeps its real retry back-off.
+    h.controller.services.download_sleeper = None;
+    let manager = format!("{:?}", h.controller.download_manager());
+    assert!(
+        manager.contains("cookies_browser: \"firefox\""),
+        "{manager}"
+    );
 }
