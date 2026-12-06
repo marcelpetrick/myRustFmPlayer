@@ -611,6 +611,8 @@ mod tests {
         }));
         manager.set_cookies_browser("brave");
         assert!(format!("{manager:?}").contains("brave"));
+        // Evaluate the retry warnings' arguments too (no logger is installed).
+        log::set_max_level(log::LevelFilter::Trace);
         let failing = Track {
             youtube_url: Some("https://y/fail".into()),
             ..track("F", "1")
@@ -687,6 +689,25 @@ mod tests {
         let manager = manager(FakeRunner::new(vec![]));
         let result = manager.download_with_retries(&no_url, dir.path(), &CancelToken::new());
         assert_eq!(result.error.as_deref(), Some("Track has no YouTube URL"));
+    }
+
+    #[test]
+    fn uncreatable_downloads_dir_still_attempts_and_fails_the_track() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let blocker = dir.path().join("blocker");
+        std::fs::write(&blocker, b"file").unwrap();
+        let runner = FakeRunner::new(vec![("https://y/A", out(1, "", "ERROR: no dir"))]);
+        let result = manager(runner.clone()).download_tracks(
+            &[track("A", "1")],
+            &blocker.join("dl"),
+            &DownloadRequest::default(),
+            &CancelToken::new(),
+            &mut |_, _| {},
+            &mut |_| {},
+        );
+        assert_eq!(result[0].status, TrackStatus::Failed);
+        assert_eq!(result[0].error.as_deref(), Some("ERROR: no dir"));
+        assert!(!runner.calls.lock().unwrap().is_empty());
     }
 
     #[test]
@@ -839,14 +860,16 @@ mod tests {
         let repository = JsonTrackRepository::new(Some(dir.path().into()), None);
         repository.save_tracks("u", &[track("A", "1")]).unwrap();
         let runner = writing_runner(dir.path(), vec![("https://y/A", out(0, "", ""))]);
+        let mut progress = |_: u8, _: String| {};
+        let mut on_track = |_: &Track| {};
         let merged = manager(runner)
             .download_and_store_tracks(
                 "u",
                 &repository,
                 &DownloadRequest::default(),
                 &CancelToken::new(),
-                &mut |_, _| {},
-                &mut |_| {},
+                &mut progress,
+                &mut on_track,
             )
             .unwrap();
         assert_eq!(merged[0].status, TrackStatus::Downloaded);
@@ -862,8 +885,8 @@ mod tests {
                     &repository,
                     &DownloadRequest::default(),
                     &CancelToken::new(),
-                    &mut |_, _| {},
-                    &mut |_| {}
+                    &mut progress,
+                    &mut on_track
                 )
                 .is_err()
         );

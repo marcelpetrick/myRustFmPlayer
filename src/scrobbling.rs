@@ -743,14 +743,14 @@ mod tests {
                     reply(&json!({"user": {"name": "Me"}})),
                     reply(&json!({"token": "x"})),
                     reply(&json!({"session": {"key": "k", "name": "n"}})),
+                    reply(&json!({"error": 9, "message": "Invalid session key"})),
                 ]
                 .into(),
             ),
             requests: Mutex::new(Vec::new()),
             before_answer: Box::new(move || {
-                if let Some(service) = slot.lock().unwrap().as_ref() {
-                    service.state().generation += 1;
-                }
+                let racing = slot.lock().unwrap();
+                racing.as_ref().unwrap().state().generation += 1;
             }),
         });
         let service = Arc::new(ScrobblingService::new(
@@ -762,6 +762,10 @@ mod tests {
         assert_eq!(service.start_web_auth(), None);
         service.state().pending_token = Some("x".into());
         assert!(!service.complete_web_auth());
+        // A stale failure does not log out a connection made meanwhile.
+        service.state().authenticated = true;
+        assert!(!service.try_connect());
+        assert!(service.is_authenticated());
     }
 
     #[test]
@@ -803,6 +807,7 @@ mod tests {
             "me",
         );
         service.scrobble("A", "T", 1, 0);
+        service.update_now_playing("A", "T", 5);
         assert!(service.try_connect());
         service.scrobble("A", "T", 100, 200);
         service.update_now_playing("A", "T", 0);

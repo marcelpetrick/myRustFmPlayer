@@ -186,9 +186,7 @@ impl JsonTrackRepository {
         let path = self.user_updates_path(username)?;
         let _guard = self.guard();
         let write = || -> io::Result<()> {
-            if let Some(parent) = path.parent() {
-                fs::create_dir_all(parent)?;
-            }
+            fs::create_dir_all(self.tracks_dir())?;
             let mut file = fs::OpenOptions::new()
                 .create(true)
                 .append(true)
@@ -833,6 +831,8 @@ mod tests {
             .unwrap()
             .write_all(b"not json\n[1]\n{\"artist\": \"\"}\n")
             .unwrap();
+        // Evaluate the warning's arguments too (no logger is installed).
+        log::set_max_level(log::LevelFilter::Trace);
         let loaded = repository.load_tracks("u").unwrap();
         assert_eq!(loaded.len(), 2);
         assert_eq!(loaded[0].status, TrackStatus::Queued);
@@ -1193,6 +1193,32 @@ mod tests {
         assert!(dir.path().join("tracks/subdir").is_dir());
         // Wiping an empty directory is a no-op.
         repo().1.wipe();
+    }
+
+    #[test]
+    fn wipe_skips_files_it_cannot_delete() {
+        use std::os::unix::fs::PermissionsExt;
+        let (dir, repository) = repo();
+        repository.save_tracks("u", &[track("a", "b")]).unwrap();
+        repository.save_credentials(&Map::new()).unwrap();
+        let tracks_dir = dir.path().join("tracks");
+        fs::set_permissions(&tracks_dir, fs::Permissions::from_mode(0o555)).unwrap();
+        log::set_max_level(log::LevelFilter::Trace);
+        repository.wipe();
+        fs::set_permissions(&tracks_dir, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(!repository.credentials_path().exists());
+        assert_eq!(repository.load_tracks("u").unwrap().len(), 1);
+    }
+
+    #[test]
+    fn caches_reject_invalid_items() {
+        let (_dir, repository) = repo();
+        fs::write(repository.cache_path(), "[{\"artist\": 1}]").unwrap();
+        let error = repository.load_download_cache().unwrap_err().to_string();
+        assert!(
+            error.starts_with(&format!("{}: ", repository.cache_path().display())),
+            "{error}"
+        );
     }
 
     #[test]

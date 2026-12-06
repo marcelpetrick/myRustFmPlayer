@@ -987,6 +987,8 @@ mod tests {
     }
 
     fn client(http: Arc<FakeHttp>) -> LastFmClient {
+        // Evaluate the progress logs' arguments too (no logger is installed).
+        log::set_max_level(log::LevelFilter::Trace);
         LastFmClient::new(http)
             .with_api_key("key")
             .with_urls("https://api.test/", "https://web.test/")
@@ -1261,6 +1263,30 @@ mod tests {
                 && !truthy(&json!(0))
         );
         assert!(truthy(&json!([1])) && !truthy(&json!({})) && truthy(&json!({"a": 1})));
+        assert!(!truthy(&Value::Null) && truthy(&json!("x")) && !truthy(&json!("")));
+    }
+
+    #[test]
+    fn exhausted_script_is_a_network_error() {
+        let http = FakeHttp::new(vec![ok(200, "{}")]);
+        let posted = http.post_form("https://api.test/", &[("a", "1")]).unwrap();
+        assert_eq!(posted.body, b"{}");
+        let error = client(Arc::clone(&http)).fetch_page("u", 1).unwrap_err();
+        assert!(error.retryable);
+        assert!(
+            error.message.ends_with("no response scripted"),
+            "{}",
+            error.message
+        );
+        assert_eq!(
+            http.requests.lock().unwrap()[0],
+            "GET https://api.test/?a=1"
+        );
+        assert_eq!(
+            http.requests.lock().unwrap().len(),
+            4,
+            "1 post + 3 attempts"
+        );
     }
 
     #[test]

@@ -293,8 +293,12 @@ impl FfmpegPcmStream {
     /// # Errors
     /// When `ffmpeg` cannot be started.
     pub fn spawn(path: &Path, start_ms: u64) -> Result<Self, PlaybackError> {
+        Self::spawn_decoder("ffmpeg", path, start_ms)
+    }
+
+    fn spawn_decoder(program: &str, path: &Path, start_ms: u64) -> Result<Self, PlaybackError> {
         let start = format!("{}.{:03}", start_ms / 1000, start_ms % 1000);
-        let mut child = Command::new("ffmpeg")
+        let mut child = Command::new(program)
             .args(["-nostdin", "-v", "error", "-ss", &start, "-i"])
             .arg(path)
             .args([
@@ -312,10 +316,7 @@ impl FfmpegPcmStream {
             .stderr(Stdio::null())
             .spawn()
             .map_err(|error| PlaybackError(format!("Could not start ffmpeg: {error}")))?;
-        let stdout = child
-            .stdout
-            .take()
-            .ok_or_else(|| PlaybackError("ffmpeg has no output pipe".into()))?;
+        let stdout = child.stdout.take().expect("stdout is piped");
         Ok(Self {
             child,
             reader: BufReader::with_capacity(64 * 1024, stdout),
@@ -409,10 +410,35 @@ struct Loaded {
     reported: bool,
 }
 
+/// An opened audio output: keeps the device alive and hands out its mixer.
+trait AudioOutput: Send {
+    fn mixer(&self) -> &rodio::mixer::Mixer;
+}
+
+impl AudioOutput for rodio::MixerDeviceSink {
+    fn mixer(&self) -> &rodio::mixer::Mixer {
+        rodio::MixerDeviceSink::mixer(self)
+    }
+}
+
+/// Opens the audio output on first use.
+type OutputOpener = fn() -> Result<Box<dyn AudioOutput>, PlaybackError>;
+
+fn device_error(error: impl std::fmt::Display) -> PlaybackError {
+    PlaybackError(format!("Could not open the audio device: {error}"))
+}
+
+/// Open the system's default audio device.
+fn open_default_output() -> Result<Box<dyn AudioOutput>, PlaybackError> {
+    let mut sink = rodio::DeviceSinkBuilder::open_default_sink().map_err(device_error)?;
+    sink.log_on_drop(false);
+    Ok(Box::new(sink))
+}
+
 /// The real backend: `ffmpeg` decodes, `rodio` plays on the default device.
-#[derive(Default)]
 pub struct FfmpegAudioBackend {
-    sink: Option<rodio::MixerDeviceSink>,
+    open_output: OutputOpener,
+    output: Option<Box<dyn AudioOutput>>,
     loaded: Option<Loaded>,
     duration_ms: u64,
     volume: u8,
@@ -424,9 +450,18 @@ impl FfmpegAudioBackend {
     /// A backend that opens the audio device on first use.
     #[must_use]
     pub fn new() -> Self {
+        Self::with_output(open_default_output)
+    }
+
+    fn with_output(open_output: OutputOpener) -> Self {
         Self {
+            open_output,
+            output: None,
+            loaded: None,
+            duration_ms: 0,
             volume: 100,
-            ..Self::default()
+            muted: false,
+            paused: false,
         }
     }
 
@@ -439,22 +474,16 @@ impl FfmpegAudioBackend {
     }
 
     fn start(&mut self, path: &Path, offset_ms: u64) -> Result<(), PlaybackError> {
-        if self.sink.is_none() {
-            let mut sink = rodio::DeviceSinkBuilder::open_default_sink().map_err(|error| {
-                PlaybackError(format!("Could not open the audio device: {error}"))
-            })?;
-            sink.log_on_drop(false);
-            self.sink = Some(sink);
-        }
+        let output = match self.output.take() {
+            Some(output) => output,
+            None => (self.open_output)()?,
+        };
+        let mixer = self.output.insert(output).mixer().clone();
         let stream = FfmpegPcmStream::spawn(path, offset_ms)?;
         let samples_read = stream.samples_read();
         let finished = stream.finished_flag();
         let failed = stream.failed_flag();
-        let mixer = self.sink.as_ref().map(rodio::MixerDeviceSink::mixer);
-        let Some(mixer) = mixer else {
-            return Err(PlaybackError("Audio device is not available".into()));
-        };
-        let player = rodio::Player::connect_new(mixer);
+        let player = rodio::Player::connect_new(&mixer);
         player.set_volume(self.effective_volume());
         player.append(stream);
         if self.paused {
@@ -473,6 +502,12 @@ impl FfmpegAudioBackend {
             reported: false,
         });
         Ok(())
+    }
+}
+
+impl Default for FfmpegAudioBackend {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -664,8 +699,12 @@ impl PlaybackBackend for SilentBackend {
 /// The backend selected by `MY_RUST_FM_PLAYER_AUDIO` (`null` = silent).
 #[must_use]
 pub fn backend_from_environment() -> Box<dyn PlaybackBackend> {
-    match std::env::var("MY_RUST_FM_PLAYER_AUDIO").as_deref() {
-        Ok("null") => Box::new(SilentBackend::new()),
+    backend_for(std::env::var("MY_RUST_FM_PLAYER_AUDIO").ok().as_deref())
+}
+
+fn backend_for(setting: Option<&str>) -> Box<dyn PlaybackBackend> {
+    match setting {
+        Some("null") => Box::new(SilentBackend::new()),
         _ => Box::new(FfmpegAudioBackend::new()),
     }
 }
@@ -951,7 +990,8 @@ pub(crate) mod tests {
 
     #[test]
     fn real_backend_without_track_is_inert() {
-        let mut backend = FfmpegAudioBackend::new();
+        let mut backend = FfmpegAudioBackend::default();
+        assert_eq!(backend.volume, 100);
         backend.pause();
         backend.resume();
         backend.set_volume(40);
@@ -967,26 +1007,84 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn real_backend_plays_when_a_device_exists() {
-        // CI machines have no sound card: then play() must fail cleanly.
+    fn default_output_opens_or_fails_cleanly() {
+        // Only opens the device (nothing is played); CI machines have no
+        // sound card, where opening must fail with a clear message.
+        let opened = open_default_output().map(|output| output.mixer().clone());
+        let error = opened.err().map(|error| error.0);
+        assert!(
+            error.as_ref().is_none_or(|e| e.contains("audio device")),
+            "{error:?}"
+        );
+        assert_eq!(
+            device_error("no card").0,
+            "Could not open the audio device: no card"
+        );
+    }
+
+    /// A device-less output: its mixer is never pulled, so nothing is heard.
+    struct MutedOutput(rodio::mixer::Mixer);
+
+    impl AudioOutput for MutedOutput {
+        fn mixer(&self) -> &rodio::mixer::Mixer {
+            &self.0
+        }
+    }
+
+    fn muted_output() -> Result<Box<dyn AudioOutput>, PlaybackError> {
+        let channels = std::num::NonZero::new(CHANNELS).unwrap();
+        let rate = std::num::NonZero::new(SAMPLE_RATE).unwrap();
+        Ok(Box::new(MutedOutput(rodio::mixer::mixer(channels, rate).0)))
+    }
+
+    fn missing_output() -> Result<Box<dyn AudioOutput>, PlaybackError> {
+        Err(device_error("no card"))
+    }
+
+    #[test]
+    fn real_backend_reports_a_missing_device() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let mut backend = FfmpegAudioBackend::with_output(missing_output);
+        let error = backend.play(&sine(dir.path())).unwrap_err();
+        assert_eq!(error.0, "Could not open the audio device: no card");
+        assert!(backend.output.is_none() && backend.loaded.is_none());
+    }
+
+    #[test]
+    fn real_backend_starts_seeks_and_keeps_pause_state() {
         let dir = tempfile::TempDir::new().unwrap();
         let path = sine(dir.path());
-        let mut backend = FfmpegAudioBackend::new();
-        match backend.play(&path) {
-            Err(error) => assert!(error.0.contains("audio device"), "{error}"),
-            Ok(()) => {
-                backend.set_volume(0);
-                backend.pause();
-                backend.resume();
-                backend.seek(200).unwrap();
-                assert!(backend.duration_ms() > 0);
-                let deadline = std::time::Instant::now() + Duration::from_secs(5);
-                while backend.poll_events().is_empty() && std::time::Instant::now() < deadline {
-                    std::thread::sleep(Duration::from_millis(50));
-                }
-                assert!(backend.position_ms() >= 200);
-                backend.stop();
-            }
+        let mut backend = FfmpegAudioBackend::with_output(muted_output);
+        backend.play(&path).unwrap();
+        assert!(backend.duration_ms() > 0);
+        assert!(backend.output.is_some());
+        assert!(!player(&backend).is_paused());
+        backend.pause();
+        backend.seek(60_000).unwrap();
+        let loaded = backend.loaded.as_ref().unwrap();
+        assert_eq!(loaded.offset_ms, backend.duration_ms(), "clamped");
+        assert!(loaded.player.is_paused(), "a seek keeps the pause");
+        // Without a known duration the requested position is used as is.
+        backend.duration_ms = 0;
+        backend.seek(60_000).unwrap();
+        assert_eq!(backend.loaded.as_ref().unwrap().offset_ms, 60_000);
+        backend.stop();
+        assert!(backend.loaded.is_none());
+    }
+
+    #[test]
+    fn missing_decoder_is_reported() {
+        let error =
+            FfmpegPcmStream::spawn_decoder("/nonexistent/ffmpeg", Path::new("a"), 0).unwrap_err();
+        assert!(error.0.starts_with("Could not start ffmpeg: "), "{error}");
+    }
+
+    #[test]
+    fn audio_setting_selects_the_backend() {
+        for setting in [None, Some("null"), Some("rodio")] {
+            let mut backend = backend_for(setting);
+            assert_eq!(backend.position_ms(), 0);
+            assert!(backend.seek(1).is_err(), "nothing loaded yet");
         }
     }
 
@@ -1015,10 +1113,13 @@ pub(crate) mod tests {
             .status()
             .unwrap();
         assert!(status.success());
-        let stream = FfmpegPcmStream::spawn(&empty, 0).unwrap();
+        let mut stream = FfmpegPcmStream::spawn(&empty, 0).unwrap();
         let (finished, failed) = (stream.finished_flag(), stream.failed_flag());
-        assert_eq!(stream.count(), 0);
+        assert_eq!(stream.by_ref().count(), 0);
         assert!(finished.load(Ordering::SeqCst));
+        assert!(failed.load(Ordering::SeqCst));
+        // Polling a drained decoder again stays at the end.
+        assert_eq!(stream.next(), None);
         assert!(failed.load(Ordering::SeqCst));
     }
 

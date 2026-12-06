@@ -221,8 +221,8 @@ impl CommandRunner for SystemCommandRunner {
             .process_group(0)
             .spawn()
             .map_err(|error| CommandError::Spawn(format!("Could not run {program}: {error}")))?;
-        let stdout = drain(child.stdout.take());
-        let stderr = drain(child.stderr.take());
+        let stdout = drain(child.stdout.take().expect("stdout is piped"));
+        let stderr = drain(child.stderr.take().expect("stderr is piped"));
         let started = Instant::now();
         let status = loop {
             if cancel.is_cancelled() {
@@ -233,11 +233,11 @@ impl CommandRunner for SystemCommandRunner {
                 terminate(&mut child);
                 return Err(CommandError::TimedOut(timeout.as_secs()));
             }
-            match child.try_wait() {
-                Ok(Some(status)) => break status,
-                Ok(None) => std::thread::sleep(PROCESS_POLL.min(timeout)),
-                Err(error) => return Err(CommandError::Spawn(error.to_string())),
+            let waited = child.try_wait();
+            if let Some(status) = waited.map_err(|e| CommandError::Spawn(e.to_string()))? {
+                break status;
             }
+            std::thread::sleep(PROCESS_POLL.min(timeout));
         };
         // A grandchild can keep the pipes open after the leader exited; reading
         // stays bounded by the same timeout and cancellation, then the rest of
@@ -257,21 +257,18 @@ impl CommandRunner for SystemCommandRunner {
     }
 }
 
-fn drain(pipe: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<String> {
+fn drain(mut pipe: impl Read + Send + 'static) -> std::thread::JoinHandle<String> {
     std::thread::spawn(move || {
         let mut bytes = Vec::new();
-        if let Some(mut pipe) = pipe {
-            // A broken pipe only truncates diagnostics; the exit code still counts.
-            let _ = pipe.read_to_end(&mut bytes);
-        }
+        // A broken pipe only truncates diagnostics; the exit code still counts.
+        let _ = pipe.read_to_end(&mut bytes);
         String::from_utf8_lossy(&bytes).into_owned()
     })
 }
 
 fn signal_group(child: &Child, signal: i32) {
-    let Ok(pid) = i32::try_from(child.id()) else {
-        return;
-    };
+    // Linux process ids are at most 2^22 (`pid_max`), so they fit an `i32`.
+    let pid = child.id().cast_signed();
     // SAFETY: `killpg` only sends a signal; `pid` is the group leader we spawned with
     // `process_group(0)`, so the call cannot touch unrelated memory or processes.
     unsafe {
@@ -341,9 +338,8 @@ where
             if in_flight == 0 {
                 break;
             }
-            let Ok((index, result)) = receiver.recv() else {
-                break;
-            };
+            // `sender` lives on in this scope, so receiving cannot fail.
+            let (index, result) = receiver.recv().expect("sender is alive");
             in_flight -= 1;
             match result {
                 Some(result) => on_done(index, result),
@@ -575,16 +571,7 @@ mod tests {
             |_, _| token.cancel(),
         );
         assert_eq!(started, 1);
-        assert_eq!(
-            run_bounded(
-                Vec::<i32>::new(),
-                3,
-                &CancelToken::new(),
-                |_| {},
-                |i| i,
-                |_, _| {}
-            ),
-            0
-        );
+        let (none, token) = (Vec::<i32>::new(), CancelToken::new());
+        assert_eq!(run_bounded(none, 3, &token, |_| {}, |i| i, |_, _| {}), 0);
     }
 }

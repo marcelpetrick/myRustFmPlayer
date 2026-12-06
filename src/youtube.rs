@@ -756,12 +756,14 @@ pub(crate) mod tests {
             concurrency: 3,
             ..LookupRequest::default()
         };
+        let mut progress = |_: u8, _: String| {};
+        let mut on_track = |_: &Track| {};
         let resolved = resolver(runner).resolve_tracks(
             &tracks,
             &request,
             &CancelToken::new(),
-            &mut |_, _| {},
-            &mut |_| {},
+            &mut progress,
+            &mut on_track,
         );
         assert_eq!(resolved[0].status, TrackStatus::Queued);
         assert_eq!(resolved[1].status, TrackStatus::Fetched);
@@ -769,8 +771,8 @@ pub(crate) mod tests {
             &[],
             &request,
             &CancelToken::new(),
-            &mut |_, _| {},
-            &mut |_| {},
+            &mut progress,
+            &mut on_track,
         );
         assert!(none.is_empty());
     }
@@ -814,16 +816,76 @@ pub(crate) mod tests {
         let dir = tempfile::TempDir::new().unwrap();
         let repository = JsonTrackRepository::new(Some(dir.path().into()), None);
         repository.save_tracks("u", &[track("A", "1")]).unwrap();
-        std::fs::create_dir_all(repository.user_updates_path("u").unwrap()).unwrap();
+        let journal = repository.user_updates_path("u").unwrap();
+        std::fs::create_dir_all(&journal).unwrap();
+        let mut progress = |_: u8, _: String| {};
+        let mut reported = Vec::new();
+        let mut on_track = |track: &Track| reported.push(track.status);
         let result = resolver(FakeRunner::new(vec![("ytsearch1:A 1", hit("u"))]))
             .resolve_and_store_tracks(
                 "u",
                 &repository,
                 &LookupRequest::default(),
                 &CancelToken::new(),
-                &mut |_, _| {},
-                &mut |_| {},
+                &mut progress,
+                &mut on_track,
             );
         assert!(result.is_err());
+
+        // The library loads, but journaling a result fails mid-run.
+        std::fs::remove_dir(&journal).unwrap();
+        let mut runner = Arc::try_unwrap(FakeRunner::new(vec![("ytsearch1:A 1", hit("u"))]))
+            .ok()
+            .unwrap();
+        let blocked = journal.clone();
+        runner.on_call = Box::new(move |_| std::fs::create_dir_all(&blocked).unwrap());
+        log::set_max_level(log::LevelFilter::Trace);
+        let error = resolver(Arc::new(runner))
+            .resolve_and_store_tracks(
+                "u",
+                &repository,
+                &LookupRequest::default(),
+                &CancelToken::new(),
+                &mut progress,
+                &mut on_track,
+            )
+            .unwrap_err();
+        assert!(error.to_string().starts_with("Could not write"), "{error}");
+        // The result still reaches the caller although it was not journaled.
+        assert_eq!(reported.last(), Some(&TrackStatus::Queued));
+    }
+
+    #[test]
+    fn library_deleted_during_lookup_is_restored_from_results() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let repository = JsonTrackRepository::new(Some(dir.path().into()), None);
+        repository.save_tracks("u", &[track("A", "1")]).unwrap();
+        let merged = resolver(FakeRunner::new(vec![("ytsearch1:A 1", hit("https://y/1"))]))
+            .resolve_and_store_tracks(
+                "u",
+                &repository,
+                &LookupRequest::default(),
+                &CancelToken::new(),
+                &mut |_, _| {},
+                &mut |track| {
+                    if track.status == TrackStatus::Queued {
+                        repository.delete_tracks("u").unwrap();
+                    }
+                },
+            )
+            .unwrap();
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].youtube_url.as_deref(), Some("https://y/1"));
+        assert_eq!(repository.load_tracks("u").unwrap(), merged);
+    }
+
+    #[test]
+    fn cancelled_search_does_not_run_yt_dlp() {
+        let runner = FakeRunner::new(vec![]);
+        let cancel = CancelToken::new();
+        cancel.cancel();
+        let result = resolver(runner.clone()).search_first_result("A 1", &cancel, "key");
+        assert!(matches!(result, Err(SearchError::Cancelled)));
+        assert!(runner.calls.lock().unwrap().is_empty());
     }
 }
