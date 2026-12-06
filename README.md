@@ -33,7 +33,7 @@ The screenshot is rendered by the real binary from a demo library
 
 ## Product Status
 
-Current version: `0.4.9` — feature-complete rewrite of upstream `v0.0.214`.
+Current version: `0.4.10` — feature-complete rewrite of upstream `v0.0.214`.
 
 Every workflow of the pinned upstream release is ported and replayed by automated
 checks; see the [behavior record](docs/BEHAVIOR_RECORD.md) for the workflow-by-workflow

@@ -10,9 +10,9 @@ pin, run `./localPipeline.sh` (which includes the byte-level compatibility tests
 | Crate | Pin | Purpose | Why this one | Alternatives evaluated |
 | --- | --- | --- | --- | --- |
 | slint (+ slint-build, i-slint-backend-testing) | 1.19.1 | UI toolkit | required by the guide; the software renderer works headless (Xvfb, containers), and the testing backend drives the real window in unit tests | — (fixed by the guide) |
-| ureq | 3.5.2 | HTTP for Last.fm | blocking API fits the worker threads; rustls, so there is no OpenSSL runtime dependency | reqwest (would pull in tokio for blocking calls), attohttpc (smaller ecosystem) |
+| ureq | 3.6.0 | HTTP for Last.fm | blocking API fits the worker threads; rustls, so there is no OpenSSL runtime dependency | reqwest (would pull in tokio for blocking calls), attohttpc (smaller ecosystem) |
 | rodio | 0.23.0 | audio output | thin layer over cpal (ALSA, PulseAudio/PipeWire via ALSA); the `playback` feature only, decoding is ffmpeg's job | symphonia decoding (does not cover every container yt-dlp produces, e.g. Opus in WebM), GStreamer (large native dependency), libmpv (extra runtime library) |
-| serde, serde_json | 1.0.229 / 1.0.154 | JSON library, caches, journal | `preserve_order` keeps upstream's key order; with a custom formatter, the output is byte-identical to Python's `json.dump(indent=2)` and `json.dumps` | simd-json (no gain at these sizes) |
+| serde, serde_json | 1.0.229 / 1.0.157 | JSON library, caches, journal | `preserve_order` keeps upstream's key order; with a custom formatter, the output is byte-identical to Python's `json.dump(indent=2)` and `json.dumps` | simd-json (no gain at these sizes) |
 | image | 0.25.10 | decode artist artwork | JPEG/PNG/WebP/GIF only, without default features | Slint's own image loading (needs a file path; artwork arrives as bytes) |
 | regex | 1.13.2 | artist simplification, HTML image extraction | same patterns as upstream's `re` | hand-written parsers (harder to compare with upstream) |
 | md-5 | 0.11.0 | Last.fm API signatures | Last.fm mandates MD5 | — |

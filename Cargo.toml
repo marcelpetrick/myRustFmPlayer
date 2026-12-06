@@ -1,6 +1,6 @@
 [package]
 name = "my_rust_fm_player"
-version = "0.4.9"
+version = "0.4.10"
 edition = "2024"
 rust-version = "1.100"
 description = "Rust drop-in replacement for myLastFmPlayer: Last.fm loved tracks, YouTube lookup, local downloads and playback."
@@ -27,11 +27,11 @@ md-5 = "=0.11.0"
 regex = "=1.13.2"
 rodio = { version = "=0.23.0", default-features = false, features = ["playback"] }
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["preserve_order"] }
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility"] }
 tempfile = "=3.27.0"
 thiserror = "=2.0.21"
-ureq = "=3.5.2"
+ureq = "=3.6.0"
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.19.1"
