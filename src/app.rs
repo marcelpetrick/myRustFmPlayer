@@ -253,6 +253,7 @@ pub fn sync(window: &MainWindow, controller: &AppController, last: &mut SyncStat
     window.set_fetch_paused(ui.fetch_paused);
     window.set_youtube_enabled(ui.youtube_button_enabled());
     window.set_youtube_text(shared(&ui.youtube_button_text()));
+    window.set_total_tracks(i32::try_from(ui.library.tracks().len()).unwrap_or(i32::MAX));
     window.set_track_count_text(shared(&trf(
         "MainWindow",
         "Playlist: {count} titles",

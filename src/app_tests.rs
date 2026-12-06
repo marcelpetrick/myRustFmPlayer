@@ -167,12 +167,21 @@ fn table_selection_sorting_filter_and_retry_button() {
     assert!(!f.window.get_retry_enabled());
     f.window.invoke_move_selection(-5);
     assert_eq!(f.window.get_selected_index(), 0);
+    // Home and End send the extreme deltas; they clamp to the first and last row.
+    f.window.invoke_move_selection(i32::MAX);
+    assert_eq!(f.window.get_selected_index(), 1);
+    f.window.invoke_move_selection(-i32::MAX);
+    assert_eq!(f.window.get_selected_index(), 0);
     f.window.invoke_sort(0);
     assert!(f.window.get_sort_ascending());
     assert_eq!(rows(&f.window)[0].artist, "A");
     f.window.invoke_sort(9);
     f.window.invoke_filter_changed("403".into());
     assert_eq!(rows(&f.window).len(), 1);
+    f.window.invoke_filter_changed("matches nothing".into());
+    assert_eq!(rows(&f.window).len(), 0);
+    // The "enter your username" hint depends on the whole library, not the filter.
+    assert_eq!(f.window.get_total_tracks(), 2);
     f.window.invoke_filter_changed("".into());
     assert_eq!(f.window.get_track_count_text(), "Playlist: 2 titles");
 }

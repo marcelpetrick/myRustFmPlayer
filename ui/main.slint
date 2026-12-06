@@ -117,6 +117,8 @@ component TrackTable {
             if (event.text == Key.UpArrow) { root.move-selection(-1); return accept; }
             if (event.text == Key.PageDown) { root.move-selection(10); return accept; }
             if (event.text == Key.PageUp) { root.move-selection(-10); return accept; }
+            if (event.text == Key.Home) { root.move-selection(-2147483647); return accept; }
+            if (event.text == Key.End) { root.move-selection(2147483647); return accept; }
             if (event.text == "\n") { root.activate-selected(); return accept; }
             return reject;
         }
@@ -173,16 +175,21 @@ component TrackTable {
                         }
                         ContextMenuArea {
                             Menu {
-                                MenuItem {
-                                    title: row.retry-label != "" ? row.retry-label : @tr("MainWindow" => "Retry");
-                                    enabled: row.retry-label != "";
+                                // As upstream: Retry only appears for tracks that can be retried.
+                                if row.retry-label != "": MenuItem {
+                                    title: row.retry-label;
                                     activated => { root.retry(row.cache-key); }
                                 }
-                                MenuSeparator { }
+                                if row.retry-label != "": MenuSeparator { }
                                 MenuItem {
                                     title: @tr("MainWindow" => "Unlove on Last.fm…");
                                     enabled: root.unlove-enabled;
                                     activated => { root.unlove(row.cache-key); }
+                                }
+                                // Menu items have no tooltips; the reason upstream shows as one.
+                                if !root.unlove-enabled && root.unlove-tooltip != "": MenuItem {
+                                    title: root.unlove-tooltip;
+                                    enabled: false;
                                 }
                             }
                         }
@@ -259,6 +266,7 @@ export component MainWindow inherits Window {
     in property <bool> youtube-enabled;
     in property <string> youtube-text: @tr("MainWindow" => "Stop YouTube");
     in property <string> track-count-text;
+    in property <int> total-tracks;
     in property <string> dependency-text;
     in property <bool> dependency-ok: true;
     in-out property <string> filter-text;
@@ -351,7 +359,19 @@ export component MainWindow inherits Window {
     callback concurrency-edited(int);
     callback keep-data-toggled(bool);
 
-    public function focus-filter() {
+    // `m:ss` or `h:mm:ss`, as format_playback_time in Rust.
+    function format-time(ms: float) -> string {
+        let total = floor(ms / 1000);
+        let hours = floor(total / 3600);
+        let minutes = floor(mod(total, 3600) / 60);
+        let seconds = mod(total, 60);
+        let ss = (seconds < 10 ? "0" : "") + seconds;
+        if (hours > 0) {
+            return hours + ":" + (minutes < 10 ? "0" : "") + minutes + ":" + ss;
+        }
+        return minutes + ":" + ss;
+    }
+        public function focus-filter() {
         filter-input.focus-and-select();
     }
 
@@ -519,7 +539,8 @@ export component MainWindow inherits Window {
                 }
             }
 
-            if root.rows.length == 0: Text {
+            // Only for an empty library, not for a filter that matches nothing (as upstream).
+            if root.total-tracks == 0: Text {
                 text: @tr("MainWindow" => "Enter your Last.fm username and press Fetch to load your loved tracks.");
                 color: Theme.window-text;
                 horizontal-alignment: center;
@@ -592,15 +613,18 @@ export component MainWindow inherits Window {
                                 step: 5000;
                                 page-step: 30000;
                                 enabled: root.duration-ms > 0;
+                                tooltip: @tr("MainWindow" => "Playback position");
                                 released(value) => { root.seek(value); }
                             }
-                            Label { text: root.position-text + "  /  " + root.duration-text; }
+                            // While dragging, the label follows the handle (Qt's valueChanged).
+                            Label { text: (timeline.dragging ? root.format-time(timeline.value) : root.position-text) + "  /  " + root.duration-text; }
                         }
                         HorizontalLayout {
                             spacing: 8px;
                             Label { text: @tr("MainWindow" => "Volume"); }
                             Slider {
                                 accessible-name: @tr("MainWindow" => "Volume");
+                                tooltip: @tr("MainWindow" => "Volume");
                                 minimum: 0;
                                 maximum: 100;
                                 value <=> root.volume;
@@ -695,13 +719,21 @@ export component MainWindow inherits Window {
                 accessible-role: list;
                 accessible-label: @tr("MainWindow" => "Feedback log");
                 log := ListView {
+                    // Long lines (yt-dlp errors) wrap instead of being cut off, as in Qt.
                     for line in root.feedback: Text {
                         x: 4px;
+                        width: log.visible-width - 8px;
                         text: line.text;
                         color: line.error ? Theme.error : Theme.text;
                         font-size: Theme.font-size;
-                        overflow: elide;
+                        wrap: word-wrap;
                     }
+                }
+                if root.feedback.length == 0: Text {
+                    x: 4px;
+                    y: 2px;
+                    text: @tr("MainWindow" => "Status updates and errors will appear here.");
+                    color: Theme.disabled-text;
                 }
             }
 

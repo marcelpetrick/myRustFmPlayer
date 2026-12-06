@@ -231,6 +231,7 @@ export component Slider {
     in property <float> page-step: 10;
     in property <bool> enabled: true;
     in property <string> accessible-name;
+    in property <string> tooltip;
     out property <bool> dragging: touch.pressed;
     callback changed(float);
     callback released(float);
@@ -311,6 +312,22 @@ export component Slider {
         }
         moved => {
             if (self.pressed) { root.set-value(root.value-at(self.mouse-x)); }
+        }
+        // The wheel steps like Qt's QSlider: one step per notch, up = larger.
+        scroll-event(event) => {
+            if (event.delta-y == 0) { return reject; }
+            root.set-value(root.value + (event.delta-y > 0 ? root.step : -root.step));
+            root.released(root.value);
+            return accept;
+        }
+        changed has-hover => {
+            if (self.has-hover && root.tooltip != "") {
+                TooltipState.text = root.tooltip;
+                TooltipState.x = root.absolute-position.x;
+                TooltipState.y = root.absolute-position.y + root.height + 2px;
+            } else if (TooltipState.text == root.tooltip) {
+                TooltipState.text = "";
+            }
         }
     }
 }
@@ -489,7 +506,14 @@ export component SpinBox {
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
-            TouchArea { clicked => { focus.focus(); } }
+            TouchArea {
+                clicked => { focus.focus(); }
+                scroll-event(event) => {
+                    if (event.delta-y == 0) { return reject; }
+                    root.change(event.delta-y > 0 ? 1 : -1);
+                    return accept;
+                }
+            }
         }
         Button { text: "+"; min-width: 28px; enabled: root.value < root.maximum; clicked => { root.change(1); } }
     }

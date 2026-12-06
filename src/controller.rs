@@ -1334,7 +1334,9 @@ impl AppController {
 
     /// Apply and persist a language; dependency status is re-translated.
     pub fn set_language(&mut self, code: &str) {
+        let previous_idle = crate::i18n::tr("MainWindow", "Idle");
         let code = crate::i18n::set_language(code);
+        self.ui.retranslate_idle_stages(&previous_idle);
         self.services.settings.set_language_code(code);
         self.check_dependencies();
         self.refresh_auth_view();

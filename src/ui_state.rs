@@ -12,6 +12,8 @@ use crate::model::Track;
 
 /// Longest error text in the status-bar indicator.
 pub const ERROR_INDICATOR_MAX_LENGTH: usize = 80;
+/// Lines kept in the feedback log (upstream's `setMaximumBlockCount(500)`).
+pub const FEEDBACK_MAX_LINES: usize = 500;
 
 /// One of the three independent progress displays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -228,10 +230,29 @@ impl UiState {
         self.touch();
     }
 
+    fn push_feedback(&mut self, line: FeedbackLine) {
+        if self.feedback.len() >= FEEDBACK_MAX_LINES {
+            let excess = self.feedback.len() + 1 - FEEDBACK_MAX_LINES;
+            self.feedback.drain(..excess);
+        }
+        self.feedback.push(line);
+    }
+
+    /// Re-translate the stage labels that still show the idle text.
+    pub fn retranslate_idle_stages(&mut self, previous_idle: &str) {
+        let idle = tr("MainWindow", "Idle");
+        for stage in &mut self.stages {
+            if stage.label == previous_idle {
+                stage.label.clone_from(&idle);
+            }
+        }
+        self.touch();
+    }
+
     /// Append a feedback line and show it in the status bar.
     pub fn append_feedback(&mut self, message: &str) {
         log::info!("User action: {message}");
-        self.feedback.push(FeedbackLine {
+        self.push_feedback(FeedbackLine {
             text: format_feedback_message(message, &local_clock()),
             error: false,
         });
@@ -241,7 +262,7 @@ impl UiState {
     /// Append an error line, set the error indicator and the status bar.
     pub fn append_error(&mut self, message: &str) {
         log::error!("UI error: {message}");
-        self.feedback.push(FeedbackLine {
+        self.push_feedback(FeedbackLine {
             text: format_feedback_message(message, &local_clock()),
             error: true,
         });
@@ -433,6 +454,42 @@ mod tests {
         assert_eq!(clock.len(), 8);
         assert_eq!(&clock[2..3], ":");
         assert_eq!(Stage::ALL.map(Stage::index), [0, 1, 2]);
+    }
+
+    #[test]
+    fn feedback_keeps_the_last_500_lines() {
+        let _guard = lock();
+        let mut state = UiState::new();
+        for index in 0..FEEDBACK_MAX_LINES + 7 {
+            if index % 2 == 0 {
+                state.append_feedback(&format!("line {index}"));
+            } else {
+                state.append_error(&format!("line {index}"));
+            }
+        }
+        assert_eq!(state.feedback.len(), FEEDBACK_MAX_LINES);
+        assert!(state.feedback[0].text.ends_with(": line 7"));
+        assert!(
+            state.feedback[FEEDBACK_MAX_LINES - 1]
+                .text
+                .ends_with(": line 506")
+        );
+    }
+
+    #[test]
+    fn idle_stage_labels_follow_the_language_but_progress_labels_stay() {
+        let _guard = lock();
+        let mut state = UiState::new();
+        state.set_stage_progress(Stage::Lookup, 40, "Checking 4/10");
+        let english_idle = tr("MainWindow", "Idle");
+        crate::i18n::set_language("de");
+        state.retranslate_idle_stages(&english_idle);
+        let german_idle = tr("MainWindow", "Idle");
+        assert_ne!(german_idle, english_idle);
+        assert_eq!(state.stages[0].label, german_idle);
+        assert_eq!(state.stages[1].label, "Checking 4/10");
+        assert_eq!(state.stages[2].label, german_idle);
+        crate::i18n::set_language("en");
     }
 
     #[test]

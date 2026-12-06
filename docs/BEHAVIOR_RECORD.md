@@ -95,6 +95,9 @@ that affects upstream identically.
 | D7 | Rich text | HTML in About/feedback | plain text | Slint `Text` has no HTML |
 | D8 | Commit hygiene | — | commit `859dfa6` also carries the table-geometry and demo-screenshot changes | a `git stash` of untracked files failed silently; history kept as pushed |
 | D9 | Journal merge | an update whose key is not in the snapshot is appended once per occurrence (duplicate rows possible) | appended once per key, last update wins | duplicate rows in the table have no meaning; files stay readable by upstream |
+| D10 | Menu colours in Lilac/Mint | `QApplication.setPalette` tints menus too | the menu bar and context menus use Slint's light palette in Lilac and Mint (Dark is dark) | Slint's `Palette` colours are read-only; only `color-scheme` can be set |
+| D11 | Disabled "Unlove" reason | tooltip on the disabled menu item | a second, disabled menu item shows the reason | Slint menu items have no tooltips |
+| D12 | Feedback log | `QPlainTextEdit`: wrapped, selectable, copyable, 500 lines | wrapped, 500 lines, not selectable | Slint `Text` has no selection; the full log is also on stderr (`RUST_LOG`) |
 
 ## Upstream defects found during the rewrite
 
