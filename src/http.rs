@@ -176,4 +176,22 @@ mod tests {
         assert!(!error.to_string().is_empty());
         assert!(client.post_form("http://127.0.0.1:1/", &[]).is_err());
     }
+
+    #[test]
+    fn truncated_bodies_are_reported() {
+        use std::io::{Read as _, Write as _};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}/", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0_u8; 1024];
+            let _ = stream.read(&mut request).unwrap();
+            stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nshort")
+                .unwrap();
+        });
+        let error = UreqHttpClient::default().get(&address, &[]).unwrap_err();
+        assert!(!error.to_string().is_empty());
+        server.join().unwrap();
+    }
 }

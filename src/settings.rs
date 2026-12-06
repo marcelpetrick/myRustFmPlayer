@@ -429,14 +429,18 @@ pub fn clamp_download_concurrency(value: i64) -> u8 {
     .unwrap_or(DEFAULT_DOWNLOAD_CONCURRENCY)
 }
 
+/// The folder that holds `path`; `.` for a bare file name.
+fn folder_of(path: &Path) -> &Path {
+    path.parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."))
+}
+
 /// Replace `path` with `text` via a synced temporary file in the same folder,
 /// keeping the permissions of an existing file.
 fn write_atomically(path: &Path, text: &str) -> std::io::Result<()> {
     use std::io::Write as _;
-    let parent = path
-        .parent()
-        .filter(|parent| !parent.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."));
+    let parent = folder_of(path);
     fs::create_dir_all(parent)?;
     let mut temp = tempfile::Builder::new()
         .prefix(".settings.")
@@ -658,8 +662,18 @@ mod tests {
         let blocker = dir.path().join("file");
         fs::write(&blocker, "x").unwrap();
         let settings = AppSettings::open(Some(blocker.join("sub/app.conf")));
+        // Let the warning be formatted even though tests install no logger.
+        log::set_max_level(log::LevelFilter::Warn);
         settings.set_muted(true);
         assert!(settings.muted());
+        assert!(!blocker.join("sub/app.conf").exists());
+    }
+
+    #[test]
+    fn bare_file_names_live_in_the_current_folder() {
+        assert_eq!(folder_of(Path::new("app.conf")), Path::new("."));
+        assert_eq!(folder_of(Path::new("/")), Path::new("."));
+        assert_eq!(folder_of(Path::new("/a/app.conf")), Path::new("/a"));
     }
 
     #[test]

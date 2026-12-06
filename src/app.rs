@@ -97,12 +97,24 @@ pub fn apply_theme(window: &MainWindow, mode: ThemeMode) {
     );
 }
 
-/// Switch both the Rust catalogs and Slint's bundled translations.
-pub fn apply_language(window: &MainWindow, code: &str) {
-    let code = crate::i18n::set_language(code);
+/// Select Slint's bundled translation for `code`; an unknown one keeps the current.
+fn select_translation(code: &str) {
     if let Err(error) = slint::select_bundled_translation(code) {
         log::warn!("Could not select bundled translation {code}: {error}");
     }
+}
+
+/// Run `action` on the window unless it has been dropped already.
+fn with_window(weak: &slint::Weak<MainWindow>, action: impl FnOnce(&MainWindow)) {
+    if let Some(window) = weak.upgrade() {
+        action(&window);
+    }
+}
+
+/// Switch both the Rust catalogs and Slint's bundled translations.
+pub fn apply_language(window: &MainWindow, code: &str) {
+    let code = crate::i18n::set_language(code);
+    select_translation(code);
     let index = SUPPORTED_LANGUAGES
         .iter()
         .position(|language| language.code == code)
@@ -440,9 +452,9 @@ pub fn wire(window: &MainWindow, controller: &SharedController, revision: &Rc<Re
         let controller = Rc::clone(controller);
         let revision = Rc::clone(revision);
         move || {
-            if let Some(window) = weak.upgrade() {
-                sync(&window, &controller.borrow(), &mut revision.borrow_mut());
-            }
+            with_window(&weak, |window| {
+                sync(window, &controller.borrow(), &mut revision.borrow_mut());
+            });
         }
     };
     let refresh = Rc::new(refresh);
@@ -575,17 +587,9 @@ pub fn wire(window: &MainWindow, controller: &SharedController, revision: &Rc<Re
     });
 
     let weak = window.as_weak();
-    window.on_show_about(move || {
-        if let Some(window) = weak.upgrade() {
-            window.set_dialog(2);
-        }
-    });
+    window.on_show_about(move || with_window(&weak, |window| window.set_dialog(2)));
     let weak = window.as_weak();
-    window.on_show_licenses(move || {
-        if let Some(window) = weak.upgrade() {
-            window.set_dialog(3);
-        }
-    });
+    window.on_show_licenses(move || with_window(&weak, |window| window.set_dialog(3)));
 
     let weak = window.as_weak();
     on!(on_theme_selected, |c, index: i32| {
@@ -676,9 +680,7 @@ pub fn start_ticking(window: &MainWindow, controller: &SharedController) -> slin
     timer.start(slint::TimerMode::Repeated, TICK_INTERVAL, move || {
         let mut controller = controller.borrow_mut();
         controller.tick();
-        if let Some(window) = weak.upgrade() {
-            sync(&window, &controller, &mut revision);
-        }
+        with_window(&weak, |window| sync(window, &controller, &mut revision));
     });
     timer
 }
@@ -688,71 +690,97 @@ pub fn start_ticking(window: &MainWindow, controller: &SharedController) -> slin
 /// # Errors
 /// Snapshot or encoding failures.
 pub fn save_screenshot(window: &MainWindow, path: &Path) -> Result<(), String> {
-    let buffer = window
-        .window()
-        .take_snapshot()
-        .map_err(|error| error.to_string())?;
-    let image =
-        image::RgbaImage::from_raw(buffer.width(), buffer.height(), buffer.as_bytes().to_vec())
-            .ok_or_else(|| "snapshot has an unexpected size".to_owned())?;
+    save_snapshot(window.window().take_snapshot(), path)
+}
+
+/// Save a window `snapshot` as an image file at `path`.
+fn save_snapshot(
+    snapshot: Result<slint::SharedPixelBuffer<slint::Rgba8Pixel>, slint::PlatformError>,
+    path: &Path,
+) -> Result<(), String> {
+    let buffer = snapshot.map_err(|error| error.to_string())?;
+    save_rgba(
+        buffer.width(),
+        buffer.height(),
+        buffer.as_bytes().to_vec(),
+        path,
+    )
+}
+
+/// Encode `width`×`height` RGBA `pixels` as an image file at `path`.
+fn save_rgba(width: u32, height: u32, pixels: Vec<u8>, path: &Path) -> Result<(), String> {
+    let image = image::RgbaImage::from_raw(width, height, pixels)
+        .ok_or_else(|| "snapshot has an unexpected size".to_owned())?;
     image.save(path).map_err(|error| error.to_string())
 }
 
-/// Run the application until the window closes.
-///
-/// # Errors
-/// When the window or the event loop cannot be created.
-pub fn run(screenshot: Option<&Path>) -> Result<(), String> {
-    let settings = Arc::new(AppSettings::open(None));
-    let ui = initial_ui_state(&settings);
-    let (window, controller) =
-        build(production_services(settings), ui).map_err(|error| error.to_string())?;
-    let _timer = start_ticking(&window, &controller);
-    let close_controller = Rc::clone(&controller);
+/// What saves a screenshot of the window; [`save_screenshot`] in production.
+pub type ScreenshotSaver = fn(&MainWindow, &Path) -> Result<(), String>;
+
+/// A timer that saves a screenshot to `path` with `save` once the window has
+/// settled, then shuts the controller down and leaves the event loop.
+#[must_use]
+pub fn screenshot_timer(
+    window: &MainWindow,
+    controller: &SharedController,
+    path: &Path,
+    save: ScreenshotSaver,
+) -> slint::Timer {
+    let path = path.to_path_buf();
+    let weak = window.as_weak();
+    let controller = Rc::clone(controller);
+    let timer = slint::Timer::default();
+    timer.start(
+        slint::TimerMode::SingleShot,
+        Duration::from_millis(1500),
+        move || {
+            with_window(&weak, |window| match save(window, &path) {
+                Ok(()) => println!("screenshot saved to {}", path.display()),
+                Err(error) => eprintln!("screenshot failed: {error}"),
+            });
+            controller.borrow_mut().shutdown();
+            let _ = slint::quit_event_loop();
+        },
+    );
+    timer
+}
+
+/// Prepare a built window for the event loop: closing it saves like Main → Quit,
+/// the tick applies worker results, and with `screenshot` the remembered user's
+/// saved library is shown and saved to that file. Keep the returned timers alive
+/// while the event loop runs.
+#[must_use]
+pub fn attach(
+    window: &MainWindow,
+    controller: &SharedController,
+    screenshot: Option<&Path>,
+) -> Vec<slint::Timer> {
+    let close_controller = Rc::clone(controller);
     let close_window = window.as_weak();
     window.window().on_close_requested(move || {
-        if let Some(window) = close_window.upgrade() {
-            close_requested(&window, &close_controller);
-        }
+        with_window(&close_window, |window| {
+            close_requested(window, &close_controller);
+        });
         let _ = slint::quit_event_loop();
         slint::CloseRequestResponse::HideWindow
     });
-    if screenshot.is_some() {
+    let mut timers = vec![start_ticking(window, controller)];
+    if let Some(path) = screenshot {
         // Screenshots show the remembered user's saved library, as after pressing Enter.
-        let mut controller = controller.borrow_mut();
-        if controller.load_cached_tracks_for_entered_username() {
-            let first = controller
+        let mut shared = controller.borrow_mut();
+        if shared.load_cached_tracks_for_entered_username() {
+            let first = shared
                 .ui
                 .library
                 .visible()
                 .first()
                 .map(|track| track.cache_key());
-            controller.select(first.as_deref());
+            shared.select(first.as_deref());
         }
+        drop(shared);
+        timers.push(screenshot_timer(window, controller, path, save_screenshot));
     }
-    let _screenshot_timer = screenshot.map(|path| {
-        let path = path.to_path_buf();
-        let weak = window.as_weak();
-        let controller = Rc::clone(&controller);
-        let timer = slint::Timer::default();
-        timer.start(
-            slint::TimerMode::SingleShot,
-            Duration::from_millis(1500),
-            move || {
-                if let Some(window) = weak.upgrade() {
-                    match save_screenshot(&window, &path) {
-                        Ok(()) => println!("screenshot saved to {}", path.display()),
-                        Err(error) => eprintln!("screenshot failed: {error}"),
-                    }
-                }
-                controller.borrow_mut().shutdown();
-                let _ = slint::quit_event_loop();
-            },
-        );
-        timer
-    });
-    window.show().map_err(|error| error.to_string())?;
-    slint::run_event_loop().map_err(|error| error.to_string())
+    timers
 }
 
 #[cfg(test)]

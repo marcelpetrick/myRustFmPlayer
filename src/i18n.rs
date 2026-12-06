@@ -319,6 +319,13 @@ mod tests {
             Some(&"trail\\".to_owned())
         );
         assert_eq!(unescape_po("bare"), "bare");
+        // A string line before any keyword belongs to nothing and is skipped.
+        let catalog = parse_po("\"stray\"\nmsgid \"a\"\nmsgstr \"b\"\n");
+        assert_eq!(catalog.len(), 1);
+        assert_eq!(
+            catalog.get(&(String::new(), "a".into())),
+            Some(&"b".to_owned())
+        );
         assert_eq!(unescape_po("\"x\\\""), "x\\");
         assert_eq!(unescape_po("\"x\\"), "\"x\\");
     }

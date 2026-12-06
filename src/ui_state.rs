@@ -410,6 +410,12 @@ pub fn local_clock() -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_secs());
+    local_clock_at(now)
+}
+
+/// Local wall-clock time of `now` (seconds since the epoch) as `HH:MM:SS`;
+/// `00:00:00` when the system cannot represent it.
+fn local_clock_at(now: u64) -> String {
     let Ok(seconds) = libc::time_t::try_from(now) else {
         return "00:00:00".to_owned();
     };
@@ -431,6 +437,16 @@ pub fn local_clock() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unrepresentable_times_show_midnight() {
+        // Beyond `time_t`, and beyond the years `localtime_r` can represent.
+        assert_eq!(local_clock_at(u64::MAX), "00:00:00");
+        assert_eq!(local_clock_at(i64::MAX.unsigned_abs()), "00:00:00");
+        let clock = local_clock_at(3_600);
+        assert_eq!(clock.len(), 8);
+        assert!(clock.ends_with(":00:00"), "{clock}");
+    }
 
     fn lock() -> std::sync::MutexGuard<'static, ()> {
         let guard = crate::i18n::LANGUAGE_LOCK

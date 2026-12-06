@@ -22,6 +22,21 @@ impl HttpClient for OfflineHttp {
     }
 }
 
+/// Last.fm that accepts the stored session of user "me".
+struct LastFmHttp;
+
+impl HttpClient for LastFmHttp {
+    fn get(&self, _url: &str, _query: &[(&str, &str)]) -> Result<HttpResponse, HttpError> {
+        Ok(HttpResponse {
+            status: 200,
+            body: br#"{"user": {"name": "me"}}"#.to_vec(),
+        })
+    }
+    fn post_form(&self, url: &str, form: &[(&str, &str)]) -> Result<HttpResponse, HttpError> {
+        self.get(url, form)
+    }
+}
+
 struct NoRunner;
 
 impl CommandRunner for NoRunner {
@@ -62,6 +77,11 @@ struct Fixture {
 }
 
 fn fixture() -> Fixture {
+    fixture_with(Arc::new(OfflineHttp), false)
+}
+
+/// A window on `http`; `connected` stores a Last.fm session of user "me" first.
+fn fixture_with(http: Arc<dyn HttpClient>, connected: bool) -> Fixture {
     BACKEND.with(|()| {});
     let guard = crate::i18n::LANGUAGE_LOCK
         .lock()
@@ -71,12 +91,17 @@ fn fixture() -> Fixture {
     settings.set_window_size(900, 700);
     settings.set_last_username("me");
     settings.set_theme_mode(ThemeMode::Dark);
-    let http: Arc<dyn HttpClient> = Arc::new(OfflineHttp);
+    let repository = JsonTrackRepository::new(Some(dir.path().join("data")), None);
+    if connected {
+        repository
+            .save_credentials(
+                &serde_json::from_value(serde_json::json!({"username": "me", "session_key": "sk"}))
+                    .unwrap(),
+            )
+            .unwrap();
+    }
     let services = Services {
-        repository: Arc::new(JsonTrackRepository::new(
-            Some(dir.path().join("data")),
-            None,
-        )),
+        repository: Arc::new(repository),
         settings: Arc::clone(&settings),
         lastfm: Arc::new(LastFmClient::new(Arc::clone(&http)).with_timing(
             crate::lastfm::RetryPolicy {
@@ -519,4 +544,156 @@ fn ticking_and_artwork() {
     );
     // The testing backend has no renderer: the screenshot must fail cleanly.
     let _ = save_screenshot(&f.window, &f.dir.path().join("shot.png"));
+}
+
+#[test]
+fn a_connected_account_can_unlove_from_the_window() {
+    let f = fixture_with(Arc::new(LastFmHttp), true);
+    assert!(
+        f.controller
+            .borrow_mut()
+            .tick_until(Duration::from_secs(5), |c| !c.is_busy())
+    );
+    let track = Track::new("A", "1").unwrap();
+    f.controller.borrow_mut().ui.set_tracks(vec![track.clone()]);
+    sync(&f.window, &f.controller.borrow(), &mut SyncState::default());
+    assert!(f.window.get_unlove_enabled());
+    assert_eq!(
+        f.window.get_unlove_tooltip(),
+        "Remove this track from your loved tracks on Last.fm"
+    );
+    f.window.invoke_request_unlove(track.cache_key().into());
+    assert_eq!(f.window.get_dialog(), 4);
+    let text = f.window.get_unlove_text();
+    assert!(text.contains("ACCOUNT (me)"), "{text}");
+    assert!(!text.contains("Loved on"), "no love date is known");
+}
+
+#[test]
+fn callbacks_of_a_dropped_window_do_nothing() {
+    let f = fixture();
+    let window = MainWindow::new().unwrap();
+    let weak = window.as_weak();
+    let mut called = false;
+    with_window(&weak, |_| called = true);
+    assert!(called);
+    drop(window);
+    called = false;
+    with_window(&weak, |_| called = true);
+    assert!(!called);
+    // An unknown bundled translation keeps the current one.
+    log::set_max_level(log::LevelFilter::Warn);
+    select_translation("xx");
+    assert_eq!(crate::i18n::current_language(), "en");
+    let _ = &f.dir;
+}
+
+#[test]
+fn the_tick_timer_applies_controller_state_to_the_window() {
+    let f = fixture();
+    let timer = start_ticking(&f.window, &f.controller);
+    f.controller
+        .borrow_mut()
+        .ui
+        .set_playback_timeline(61_000, 120_000);
+    assert_ne!(f.window.get_position_text(), "1:01");
+    i_slint_backend_testing::mock_elapsed_time(TICK_INTERVAL * 2);
+    assert_eq!(f.window.get_position_text(), "1:01");
+    drop(timer);
+}
+
+#[test]
+fn attach_handles_closing_ticking_and_screenshots() {
+    let f = fixture();
+    let shot = f.dir.path().join("shot.png");
+    assert_eq!(attach(&f.window, &f.controller, None).len(), 1);
+    // Without a saved library nothing is selected for the screenshot.
+    let timers = attach(&f.window, &f.controller, Some(&shot));
+    assert_eq!(timers.len(), 2);
+    assert!(f.controller.borrow().ui.library.selected_track().is_none());
+    drop(timers);
+
+    JsonTrackRepository::new(Some(f.dir.path().join("data")), None)
+        .save_tracks(
+            "me",
+            &[Track::new("A", "1").unwrap(), Track::new("B", "2").unwrap()],
+        )
+        .unwrap();
+    let timers = attach(&f.window, &f.controller, Some(&shot));
+    let selected = f
+        .controller
+        .borrow()
+        .ui
+        .library
+        .selected_track()
+        .map(Track::cache_key);
+    let first = f
+        .controller
+        .borrow()
+        .ui
+        .library
+        .visible()
+        .first()
+        .map(|track| track.cache_key());
+    assert!(selected.is_some());
+    assert_eq!(selected, first);
+
+    // The title-bar close button saves like Main → Quit.
+    f.window
+        .window()
+        .set_size(slint::LogicalSize::new(1020.0, 780.0));
+    f.window
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+    assert_eq!(
+        f.controller.borrow().settings().window_size(),
+        Some((1020, 780))
+    );
+
+    // The testing backend cannot render, so the real screenshot fails cleanly.
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1500));
+    assert!(!shot.exists());
+    drop(timers);
+}
+
+fn write_marker(_window: &MainWindow, path: &Path) -> Result<(), String> {
+    std::fs::write(path, b"shot").map_err(|error| error.to_string())
+}
+
+#[test]
+fn the_screenshot_timer_saves_once_and_shuts_down() {
+    let f = fixture();
+    let shot = f.dir.path().join("marker.png");
+    let timer = screenshot_timer(&f.window, &f.controller, &shot, write_marker);
+    assert!(timer.running());
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1499));
+    assert!(!shot.exists());
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
+    assert_eq!(std::fs::read(&shot).unwrap(), b"shot");
+    assert!(!timer.running());
+}
+
+#[test]
+fn rgba_pixels_are_saved_as_images() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let path = dir.path().join("pixel.png");
+    assert_eq!(
+        save_rgba(2, 2, vec![0; 4], &path).unwrap_err(),
+        "snapshot has an unexpected size"
+    );
+    save_rgba(1, 1, vec![1, 2, 3, 255], &path).unwrap();
+    let image = image::open(&path).unwrap().to_rgba8();
+    assert_eq!(image.get_pixel(0, 0).0, [1, 2, 3, 255]);
+    assert!(save_rgba(1, 1, vec![0; 4], &dir.path().join("missing/x.png")).is_err());
+    let shot = dir.path().join("shot.png");
+    save_snapshot(Ok(slint::SharedPixelBuffer::new(3, 2)), &shot).unwrap();
+    assert_eq!(image::open(&shot).unwrap().to_rgba8().dimensions(), (3, 2));
+    assert_eq!(
+        save_snapshot(
+            Err(slint::PlatformError::Other("no renderer".into())),
+            &shot
+        )
+        .unwrap_err(),
+        "no renderer"
+    );
 }

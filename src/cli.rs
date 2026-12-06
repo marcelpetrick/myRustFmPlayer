@@ -6,7 +6,7 @@
 //! Upstream takes no options and simply opens its window; running the rewrite
 //! without arguments does the same. The extra options support packaging checks.
 
-use crate::dependencies::check_required_tools;
+use crate::dependencies::{DependencyCheckResult, check_required_tools};
 use crate::version::{PRODUCT_NAME, display_version};
 use std::io::Write;
 use std::path::PathBuf;
@@ -60,20 +60,22 @@ pub fn banner() -> String {
     format!("{PRODUCT_NAME} {}", display_version())
 }
 
+/// The `--self-check` text and exit code for a dependency check `result`.
+fn self_check_report(result: &DependencyCheckResult) -> (String, ExitCode) {
+    let code = if result.is_ok() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    };
+    (format!("{}\n{}", banner(), result.user_message()), code)
+}
+
 /// Execute a command that needs no window and return the exit code.
 pub fn run_non_ui(command: &Command, out: &mut impl Write) -> ExitCode {
     let (text, code) = match command {
         Command::Version | Command::Run | Command::Screenshot(_) => (banner(), ExitCode::SUCCESS),
         Command::Help => (USAGE.to_owned(), ExitCode::SUCCESS),
-        Command::SelfCheck => {
-            let result = check_required_tools();
-            let code = if result.is_ok() {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::FAILURE
-            };
-            (format!("{}\n{}", banner(), result.user_message()), code)
-        }
+        Command::SelfCheck => self_check_report(&check_required_tools()),
     };
     // A closed stdout must not turn a successful check into a panic.
     let _ = writeln!(out, "{text}");
@@ -125,5 +127,23 @@ mod tests {
         let _ = run_non_ui(&Command::SelfCheck, &mut out);
         assert!(String::from_utf8(out).unwrap().contains("ependencies"));
         assert!(banner().starts_with("myRustFmPlayer "));
+    }
+
+    #[test]
+    fn self_check_fails_when_a_tool_is_missing() {
+        let _guard = crate::i18n::LANGUAGE_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        crate::i18n::set_language("en");
+        let found = crate::dependencies::check_external_dependencies(&["yt-dlp"], |name| {
+            Some(PathBuf::from(format!("/bin/{name}")))
+        });
+        let (text, code) = self_check_report(&found);
+        assert_eq!(code, ExitCode::SUCCESS);
+        assert!(text.starts_with(&banner()));
+        let missing = crate::dependencies::check_external_dependencies(&["yt-dlp"], |_| None);
+        let (text, code) = self_check_report(&missing);
+        assert_eq!(code, ExitCode::FAILURE);
+        assert!(text.contains("yt-dlp"), "{text}");
     }
 }

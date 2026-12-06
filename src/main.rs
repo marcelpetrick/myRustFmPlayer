@@ -3,8 +3,13 @@
 
 //! Command-line entry point of `my-rust-fm-player`.
 
+use my_rust_fm_player::app;
 use my_rust_fm_player::cli::{self, Command};
+use my_rust_fm_player::settings::AppSettings;
+use slint::ComponentHandle;
+use std::path::Path;
 use std::process::ExitCode;
+use std::sync::Arc;
 
 fn main() -> ExitCode {
     env_logger::Builder::from_env(
@@ -25,11 +30,23 @@ fn main() -> ExitCode {
         other => return cli::run_non_ui(other, &mut std::io::stdout()),
     };
     println!("{}", cli::banner());
-    match my_rust_fm_player::app::run(screenshot.as_deref()) {
+    match run(screenshot.as_deref()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("myRustFmPlayer could not start its window: {error}");
             ExitCode::FAILURE
         }
     }
+}
+
+/// Run the application with the user's settings, the real services (audio
+/// device, network, desktop) and the winit event loop until the window closes.
+fn run(screenshot: Option<&Path>) -> Result<(), String> {
+    let settings = Arc::new(AppSettings::open(None));
+    let ui = app::initial_ui_state(&settings);
+    let (window, controller) =
+        app::build(app::production_services(settings), ui).map_err(|error| error.to_string())?;
+    let _timers = app::attach(&window, &controller, screenshot);
+    window.show().map_err(|error| error.to_string())?;
+    slint::run_event_loop().map_err(|error| error.to_string())
 }
