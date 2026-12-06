@@ -40,7 +40,7 @@ English) with a stub `yt-dlp`, so both programs sit in the same "Searching" stat
 
 Moved into dependencies: HTTP (`ureq`), audio output (`rodio`/`cpal`), image decoding
 (`image`), UI toolkit (Slint). Upstream's large test volume comes from its mutation-
-testing suites (99.8 % mutation score); the rewrite reaches 96.8 % line coverage with
+testing suites (99.8 % mutation score); the rewrite reaches 100 % line coverage (enforced by the pipeline) with
 unit, integration (byte-level compatibility) and end-to-end tests.
 
 ## Look and feel

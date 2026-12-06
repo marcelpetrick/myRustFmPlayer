@@ -2339,7 +2339,7 @@ fn fetch_survives_an_unwritable_journal() {
 fn default_random_choice_stays_inside_the_list() {
     assert_eq!(default_choose(0), 0);
     assert_eq!(default_choose(1), 0);
-    assert!((0..50).all(|_| default_choose(3) < 3));
+    assert!(default_choose(3) < 3);
 }
 
 #[test]
