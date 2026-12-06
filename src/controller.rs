@@ -47,9 +47,17 @@ pub trait Desktop {
     fn open_folder(&self, path: &Path) -> bool;
 }
 
+/// Desktop integration through external programs started by `spawn`.
+#[derive(Debug, Clone, Copy)]
+pub struct ProgramDesktop {
+    spawn: fn(&str, &[&str]) -> bool,
+}
+
 /// Desktop integration through `firefox` and `xdg-open`.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct SystemDesktop;
+#[allow(non_upper_case_globals)] // spelled like the unit struct it replaced
+pub const SystemDesktop: ProgramDesktop = ProgramDesktop {
+    spawn: spawn_detached,
+};
 
 fn spawn_detached(program: &str, args: &[&str]) -> bool {
     std::process::Command::new(program)
@@ -61,9 +69,9 @@ fn spawn_detached(program: &str, args: &[&str]) -> bool {
         .is_ok()
 }
 
-impl Desktop for SystemDesktop {
+impl Desktop for ProgramDesktop {
     fn open_artist_page(&self, url: &str) -> bool {
-        if spawn_detached("firefox", &["--private-window", url]) {
+        if (self.spawn)("firefox", &["--private-window", url]) {
             return true;
         }
         log::info!("Firefox is unavailable; opening artist page in the default browser: {url}");
@@ -71,11 +79,11 @@ impl Desktop for SystemDesktop {
     }
 
     fn open_url(&self, url: &str) -> bool {
-        spawn_detached("xdg-open", &[url])
+        (self.spawn)("xdg-open", &[url])
     }
 
     fn open_folder(&self, path: &Path) -> bool {
-        spawn_detached("xdg-open", &[&path.to_string_lossy()])
+        (self.spawn)("xdg-open", &[&path.to_string_lossy()])
     }
 }
 
@@ -223,7 +231,7 @@ pub struct AppController {
     scrobble_submitted: bool,
     scrobble_seek_start_ms: u64,
     playback_start_time: Option<i64>,
-    artist_image_cache: HashMap<String, Option<ArtistImage>>,
+    artist_image_cache: HashMap<String, ArtistImage>,
     choose: Box<dyn FnMut(usize) -> usize>,
 }
 
@@ -481,16 +489,11 @@ impl AppController {
 
     fn cancel_work_for_username(&mut self, username: &str) {
         let mut cancelled = false;
-        if self
+        if let Some((id, _)) = self
             .fetch_preflight
-            .as_ref()
-            .is_some_and(|(_, name)| name == username)
+            .take_if(|(_, name)| name.as_str() == username)
         {
-            if let Some((id, _)) = self.fetch_preflight.take()
-                && let Some(call) = self.calls.get_mut(&id)
-            {
-                call.cancelled = true;
-            }
+            self.cancel_call(id);
             cancelled = true;
         }
         for worker in self.workers.values() {
@@ -506,9 +509,7 @@ impl AppController {
                 .get(&id)
                 .is_none_or(|worker| worker.username == username)
         {
-            if let Some(worker) = self.workers.get(&id) {
-                Self::request_stop(worker);
-            }
+            // The loop above already stopped every worker of `username`.
             self.active_fetch = None;
         }
         self.fetch_paused = false;
@@ -523,6 +524,12 @@ impl AppController {
                 &[("username", username)],
             ));
         }
+    }
+
+    fn cancel_call(&mut self, id: u64) {
+        self.calls
+            .entry(id)
+            .and_modify(|call| call.cancelled = true);
     }
 
     fn request_stop(worker: &WorkflowWorker) {
@@ -837,9 +844,7 @@ impl AppController {
     /// Stop the preflight or the active fetch.
     pub fn stop_fetch(&mut self) {
         if let Some((id, _)) = self.fetch_preflight.take() {
-            if let Some(call) = self.calls.get_mut(&id) {
-                call.cancelled = true;
-            }
+            self.cancel_call(id);
             self.ui.set_fetch_control_state(false, false, true);
             self.ui.set_workflow_enabled(true);
             self.report(&tr(CTX, "Stopping fetch."));
@@ -1246,11 +1251,9 @@ impl AppController {
     /// Unlove a confirmed track on Last.fm, then drop it from the library.
     pub fn unlove_track(&mut self, cache_key: &str) {
         let availability = self.unlove_availability();
-        if !availability.enabled {
+        // An enabled availability implies a scrobbling service.
+        let Some(service) = self.scrobbling.clone().filter(|_| availability.enabled) else {
             self.ui.append_error(&availability.reason);
-            return;
-        }
-        let Some(service) = self.scrobbling.clone() else {
             return;
         };
         let username = self.ui.username.clone();
@@ -1402,18 +1405,20 @@ impl AppController {
 
     /// Toggle pause/resume.
     pub fn pause_playback(&mut self) {
-        if self.services.playback.is_paused() {
-            if let Err(error) = self.services.playback.resume() {
-                self.ui.append_error(&error.0);
-                return;
-            }
+        let paused = self.services.playback.is_paused();
+        let result = if paused {
+            self.services.playback.resume()
+        } else {
+            self.services.playback.pause()
+        };
+        if let Err(error) = result {
+            self.ui.append_error(&error.0);
+            return;
+        }
+        if paused {
             self.report(&tr(CTX, "Playback resumed."));
             self.ui.set_playback_controls(true, false);
         } else {
-            if let Err(error) = self.services.playback.pause() {
-                self.ui.append_error(&error.0);
-                return;
-            }
             self.report(&tr(CTX, "Playback paused."));
             self.ui.set_playback_controls(true, true);
         }
@@ -1583,7 +1588,7 @@ impl AppController {
             return;
         }
         if let Some(cached) = self.artist_image_cache.get(artist).cloned() {
-            self.show_artist_image(cached.as_ref());
+            self.show_artist_image(&cached);
             return;
         }
         self.ui
@@ -1608,26 +1613,23 @@ impl AppController {
             }
         };
         self.artist_image_cache
-            .insert(image.artist.clone(), Some(image.clone()));
+            .insert(image.artist.clone(), image.clone());
         let current = self
             .services
             .playback
             .current_track()
             .map(|track| track.artist.clone());
         if current.as_deref() == Some(image.artist.as_str()) {
-            self.show_artist_image(Some(&image));
+            self.show_artist_image(&image);
         }
     }
 
-    fn show_artist_image(&mut self, image: Option<&ArtistImage>) {
-        match image {
-            None => self.ui.set_artist_image(None, None, None),
-            Some(image) => self.ui.set_artist_image(
-                image.image_bytes.clone(),
-                Some(image.page_url.clone()),
-                Some(image.artist.clone()),
-            ),
-        }
+    fn show_artist_image(&mut self, image: &ArtistImage) {
+        self.ui.set_artist_image(
+            image.image_bytes.clone(),
+            Some(image.page_url.clone()),
+            Some(image.artist.clone()),
+        );
     }
 
     /// Open the artist page of the artwork.
@@ -1992,14 +1994,19 @@ impl AppController {
                 body(&emit, cancel);
                 let _ = sender.send(Message::WorkflowFinished(id));
             });
-        match handle {
+        self.adopt_worker_thread(id, handle);
+        id
+    }
+
+    /// Keep the worker thread, or report a failed spawn and finish the worker.
+    fn adopt_worker_thread(&mut self, id: u64, spawned: std::io::Result<JoinHandle<()>>) {
+        match spawned {
             Ok(handle) => self.threads.push(handle),
             Err(error) => {
                 self.ui.append_error(&error.to_string());
                 let _ = self.sender.send(Message::WorkflowFinished(id));
             }
         }
-        id
     }
 
     fn spawn_call<F>(&mut self, kind: CallKind, operation: F) -> u64
@@ -2015,18 +2022,24 @@ impl AppController {
             },
         );
         let sender = self.sender.clone();
-        match std::thread::Builder::new()
+        let spawned = std::thread::Builder::new()
             .name("service-call".into())
             .spawn(move || {
                 let _ = sender.send(Message::Call(id, operation()));
-            }) {
+            });
+        self.adopt_call_thread(id, spawned);
+        id
+    }
+
+    /// Keep the call thread, or report a failed spawn and forget the call.
+    fn adopt_call_thread(&mut self, id: u64, spawned: std::io::Result<JoinHandle<()>>) {
+        match spawned {
             Ok(handle) => self.threads.push(handle),
             Err(error) => {
                 self.calls.remove(&id);
                 self.ui.append_error(&error.to_string());
             }
         }
-        id
     }
 
     /// Apply worker results and playback events; call regularly on the UI thread.
@@ -2444,19 +2457,23 @@ impl AppController {
         for call in self.calls.values_mut() {
             call.cancelled = true;
         }
-        let deadline = Instant::now() + SHUTDOWN_TIMEOUT;
-        for handle in self.threads.drain(..) {
-            while !handle.is_finished() && Instant::now() < deadline {
-                std::thread::sleep(Duration::from_millis(10));
-            }
-            if handle.is_finished() {
-                let _ = handle.join();
-            }
-        }
+        join_until(self.threads.drain(..), Instant::now() + SHUTDOWN_TIMEOUT);
         let _ = self.services.playback.stop();
         self.services.settings.set_last_username(&self.ui.username);
         if !self.services.settings.keep_data_on_quit() {
             self.services.repository.wipe();
+        }
+    }
+}
+
+/// Join the threads that finish before `deadline`; leave the others detached.
+fn join_until(threads: impl Iterator<Item = JoinHandle<()>>, deadline: Instant) {
+    for handle in threads {
+        while !handle.is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        if handle.is_finished() {
+            let _ = handle.join();
         }
     }
 }

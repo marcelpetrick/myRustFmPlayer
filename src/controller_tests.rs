@@ -217,6 +217,7 @@ struct Options {
     desktop_fails: bool,
     username: &'static str,
     prepare: Prepare,
+    fail_play: bool,
 }
 
 impl Default for Options {
@@ -227,12 +228,16 @@ impl Default for Options {
             desktop_fails: false,
             username: "",
             prepare: Box::new(|_, _| {}),
+            fail_play: false,
         }
     }
 }
 
 fn harness(options: Options) -> Harness {
     let guard = LanguageGuard::acquire();
+    // No logger is installed; this only makes the log macros evaluate their
+    // arguments, so a malformed log statement fails the tests.
+    log::set_max_level(log::LevelFilter::Trace);
     let dir = tempfile::TempDir::new().unwrap();
     let repository = Arc::new(JsonTrackRepository::new(
         Some(dir.path().join("data")),
@@ -261,6 +266,7 @@ fn harness(options: Options) -> Harness {
     });
     let backend = FakeBackend {
         duration: 30_000,
+        fail_play: options.fail_play,
         ..FakeBackend::default()
     };
     let (playback_log, playback_events, position) = (
@@ -1772,4 +1778,556 @@ fn reentering_the_committed_name_keeps_the_library() {
     h.controller.username_edited(" me ");
     assert_eq!(h.controller.ui.library.tracks().len(), 1);
     assert!(h.controller.ui.fetch_enabled);
+}
+
+// ------------------------------------------------- error and guard branches
+
+fn set_read_only(path: &Path, read_only: bool) {
+    use std::os::unix::fs::PermissionsExt;
+    let mode = if read_only { 0o555 } else { 0o755 };
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+}
+
+fn tracks_dir(h: &Harness) -> std::path::PathBuf {
+    let path = h.repo().user_tracks_path("me").unwrap();
+    path.parent().unwrap().to_path_buf()
+}
+
+fn corrupt_tracks(repository: &JsonTrackRepository, username: &str) {
+    let path = repository.user_tracks_path(username).unwrap();
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, b"{ not json").unwrap();
+}
+
+fn corrupt_lookup_cache(repository: &JsonTrackRepository) {
+    std::fs::create_dir_all(repository.data_dir()).unwrap();
+    std::fs::write(repository.lookup_cache_path(), b"{ not json").unwrap();
+}
+
+fn queued(artist: &str) -> Track {
+    Track {
+        youtube_url: Some(format!("https://y/{artist}")),
+        ..Track::new(artist, "t")
+            .unwrap()
+            .with_status(TrackStatus::Queued, None)
+    }
+}
+
+fn committed(options: Options) -> Harness {
+    let mut h = harness(options);
+    h.controller.username_edited("me");
+    h.controller.commit_workflow_username("me");
+    h
+}
+
+thread_local! {
+    static SPAWNED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn record_spawn(program: &str, args: &[&str]) -> bool {
+    SPAWNED.with(|spawned| {
+        spawned
+            .borrow_mut()
+            .push(format!("{program} {}", args.join(" ")));
+    });
+    true
+}
+
+fn record_spawn_without_firefox(program: &str, args: &[&str]) -> bool {
+    record_spawn(program, args) && program != "firefox"
+}
+
+fn take_spawned() -> Vec<String> {
+    SPAWNED.with(|spawned| std::mem::take(&mut *spawned.borrow_mut()))
+}
+
+#[test]
+fn program_desktop_prefers_a_private_firefox_window() {
+    let desktop = ProgramDesktop {
+        spawn: record_spawn,
+    };
+    assert!(desktop.open_artist_page("https://a"));
+    assert!(desktop.open_url("https://u"));
+    assert!(desktop.open_folder(Path::new("/data dir")));
+    assert_eq!(
+        take_spawned(),
+        vec![
+            "firefox --private-window https://a",
+            "xdg-open https://u",
+            "xdg-open /data dir"
+        ]
+    );
+    let fallback = ProgramDesktop {
+        spawn: record_spawn_without_firefox,
+    };
+    assert!(fallback.open_artist_page("https://a"));
+    assert_eq!(
+        take_spawned(),
+        vec!["firefox --private-window https://a", "xdg-open https://a"]
+    );
+    assert!(format!("{SystemDesktop:?}").contains("ProgramDesktop"));
+}
+
+#[test]
+fn recheck_reports_storage_failures() {
+    let mut unreadable = harness(Options {
+        username: "me",
+        prepare: Box::new(|repository, _| corrupt_tracks(repository, "me")),
+        ..Options::default()
+    });
+    unreadable.controller.start();
+    assert!(!unreadable.has_feedback("Re-checking"));
+    assert!(!unreadable.controller.is_busy());
+
+    let mut bad_cache = harness(Options {
+        username: "me",
+        prepare: Box::new(|repository, _| {
+            let missing = Track::new("A", "1")
+                .unwrap()
+                .with_status(TrackStatus::NotFound, None);
+            repository.save_tracks("me", &[missing]).unwrap();
+            corrupt_lookup_cache(repository);
+        }),
+        ..Options::default()
+    });
+    bad_cache.controller.start();
+    assert!(bad_cache.has_feedback("contains invalid JSON"));
+    assert!(bad_cache.has_feedback("Re-checking 1 not-found and 0 failed tracks"));
+    bad_cache.settle();
+
+    let mut read_only = harness(Options {
+        username: "me",
+        prepare: Box::new(|repository, _| {
+            repository
+                .save_tracks("me", &[queued("A").with_status(TrackStatus::Failed, None)])
+                .unwrap();
+        }),
+        ..Options::default()
+    });
+    let dir = tracks_dir(&read_only);
+    set_read_only(&dir, true);
+    read_only.controller.start();
+    set_read_only(&dir, false);
+    assert!(read_only.has_feedback("Could not write"));
+    assert!(!read_only.has_feedback("Re-checking"));
+    assert!(!read_only.controller.is_busy());
+}
+
+#[test]
+fn cached_load_reports_storage_failures() {
+    let mut unreadable = harness(Options {
+        prepare: Box::new(|repository, _| corrupt_tracks(repository, "me")),
+        ..Options::default()
+    });
+    unreadable.enter("me");
+    assert!(unreadable.has_feedback("contains invalid JSON"));
+    assert!(unreadable.controller.ui.library.tracks().is_empty());
+
+    let mut bad_cache = harness(Options {
+        prepare: Box::new(|repository, _| {
+            repository
+                .save_tracks("me", &[Track::new("A", "1").unwrap()])
+                .unwrap();
+            corrupt_lookup_cache(repository);
+        }),
+        ..Options::default()
+    });
+    bad_cache.controller.username_edited("me");
+    assert!(
+        !bad_cache
+            .controller
+            .load_cached_tracks_for_entered_username()
+    );
+    assert!(bad_cache.has_feedback("contains invalid JSON"));
+}
+
+#[test]
+fn committing_a_first_name_without_editing_starts_a_generation() {
+    let mut h = harness(Options::default());
+    h.controller.ui.username = "me".into();
+    assert!(!h.controller.load_cached_tracks_for_entered_username());
+    assert_eq!(h.controller.workflow_username.as_deref(), Some("me"));
+    assert_eq!(h.controller.workflow_generation, 1);
+    assert!(!h.has_feedback("Stopping background work"));
+}
+
+#[test]
+fn stale_results_and_unknown_messages_are_ignored() {
+    let mut h = committed(Options::default());
+    h.controller
+        .handle_preflight("me", 99, vec![Track::new("A", "1").unwrap()], Ok(Some(1)));
+    assert!(!h.has_feedback("cached track count"));
+    assert!(h.controller.ui.library.tracks().is_empty());
+    h.controller
+        .sender
+        .send(Message::Call(42, CallOutput::Done))
+        .unwrap();
+    h.controller
+        .sender
+        .send(Message::Workflow(43, WorkflowEvent::Resolved))
+        .unwrap();
+    h.controller.tick();
+    assert!(!h.has_feedback("Resolved YouTube URLs"));
+    assert!(!h.controller.tick_until(Duration::ZERO, |_| false));
+}
+
+#[test]
+fn failed_thread_spawns_are_reported_and_released() {
+    let mut h = committed(Options::default());
+    h.controller.running_worker_count = 1;
+    h.controller
+        .adopt_worker_thread(7, Err(std::io::Error::other("no worker threads")));
+    assert!(h.has_feedback("no worker threads"));
+    h.controller.tick();
+    assert!(h.has_feedback("All background work is finished"));
+    h.controller.calls.insert(
+        9,
+        CallEntry {
+            kind: CallKind::FireAndForget,
+            cancelled: false,
+        },
+    );
+    h.controller
+        .adopt_call_thread(9, Err(std::io::Error::other("no call threads")));
+    assert!(h.has_feedback("no call threads"));
+    assert!(!h.controller.is_busy());
+}
+
+#[test]
+fn join_until_leaves_unfinished_threads_behind() {
+    let (release, wait) = channel::<()>();
+    let blocked = std::thread::spawn(move || {
+        let _ = wait.recv();
+    });
+    let finished = std::thread::spawn(|| {});
+    while !finished.is_finished() {
+        std::thread::yield_now();
+    }
+    let started = Instant::now();
+    join_until([finished, blocked].into_iter(), Instant::now());
+    assert!(started.elapsed() < Duration::from_secs(1));
+    release.send(()).unwrap();
+}
+
+#[test]
+fn youtube_resume_and_retry_guards() {
+    let mut h = harness(Options::default());
+    h.controller.youtube_stop_requested = true;
+    h.controller.resume_youtube_work();
+    assert!(
+        h.controller.youtube_stop_requested,
+        "no username, no resume"
+    );
+    h.controller.ensure_automatic_download("me");
+    assert!(!h.controller.is_busy());
+
+    let mut h = committed(Options::default());
+    h.repo()
+        .save_tracks("me", &[Track::new("A", "1").unwrap()])
+        .unwrap();
+    h.controller.youtube_stop_requested = true;
+    h.controller.resume_youtube_work();
+    assert!(h.has_feedback("Starting automatic YouTube lookup for 1 fetched tracks."));
+    h.settle();
+
+    let downloaded = downloaded_track(h.dir.path(), "D");
+    h.repo()
+        .save_tracks("me", std::slice::from_ref(&downloaded))
+        .unwrap();
+    h.controller.retry_track(&downloaded.cache_key());
+    assert!(!h.has_feedback("Retrying"));
+    h.controller.ui.set_tracks(vec![downloaded.clone()]);
+    h.controller.select(Some(&downloaded.cache_key()));
+    h.controller.retry_selected();
+    assert!(!h.has_feedback("Retrying"));
+    assert!(!h.controller.is_busy());
+}
+
+#[test]
+fn retry_reports_storage_failures() {
+    let missing = Track::new("A", "1")
+        .unwrap()
+        .with_status(TrackStatus::NotFound, None);
+    let mut h = committed(Options::default());
+    h.repo()
+        .save_tracks("me", std::slice::from_ref(&missing))
+        .unwrap();
+    corrupt_lookup_cache(h.repo());
+    h.controller.retry_track(&missing.cache_key());
+    assert!(h.has_feedback("contains invalid JSON"));
+    assert!(!h.has_feedback("Retrying"));
+
+    let failed = queued("B").with_status(TrackStatus::Failed, None);
+    let mut h = committed(Options::default());
+    h.repo()
+        .save_tracks("me", std::slice::from_ref(&failed))
+        .unwrap();
+    let dir = tracks_dir(&h);
+    set_read_only(&dir, true);
+    h.controller.retry_track(&failed.cache_key());
+    set_read_only(&dir, false);
+    assert!(h.has_feedback("Could not write"));
+    assert!(!h.has_feedback("Retrying"));
+    assert!(!h.controller.is_busy());
+}
+
+#[test]
+fn unlove_reports_a_failed_save_but_still_succeeds() {
+    let mut h = harness(Options::default());
+    h.connect();
+    h.controller.username_edited("me");
+    h.controller.commit_workflow_username("me");
+    let track = Track::new("A", "1").unwrap();
+    h.repo()
+        .save_tracks("me", std::slice::from_ref(&track))
+        .unwrap();
+    h.controller.unlove_track(&track.cache_key());
+    let dir = tracks_dir(&h);
+    set_read_only(&dir, true);
+    h.settle();
+    set_read_only(&dir, false);
+    assert!(h.has_feedback("Could not write"));
+    assert!(h.has_feedback("Unloved A - 1 on Last.fm."));
+    assert_eq!(h.repo().load_tracks("me").unwrap().len(), 1);
+}
+
+#[test]
+fn playback_backend_failure_is_reported() {
+    let mut h = harness(Options {
+        fail_play: true,
+        ..Options::default()
+    });
+    let dir = h.dir.path().to_path_buf();
+    h.controller
+        .ui
+        .set_tracks(vec![downloaded_track(&dir, "A")]);
+    h.controller.play_selected_track();
+    assert!(h.has_feedback("device busy"));
+    assert!(!h.controller.ui.playback_active);
+}
+
+#[test]
+fn preparing_playback_with_an_unreadable_library_reports_errors() {
+    let mut h = committed(Options::default());
+    corrupt_tracks(h.repo(), "me");
+    let fetched = Track::new("A", "1").unwrap();
+    h.controller.ui.set_tracks(vec![fetched.clone()]);
+    h.controller.select(Some(&fetched.cache_key()));
+    h.controller.play_selected_track();
+    assert!(h.has_feedback("contains invalid JSON"));
+    assert!(h.has_feedback("Preparing A - 1 for playback."));
+    h.settle();
+    assert_eq!(h.controller.ui.stages[1].label, "Failed");
+}
+
+#[test]
+fn prepared_track_plays_only_when_downloaded() {
+    let mut h = committed(Options::default());
+    h.controller.play_prepared_track("unknown");
+    let fetched = Track::new("A", "1").unwrap();
+    h.controller.ui.set_tracks(vec![fetched.clone()]);
+    h.controller.pending_play = Some(fetched.cache_key());
+    h.controller.play_prepared_track(&fetched.cache_key());
+    assert_eq!(h.controller.pending_play, Some(fetched.cache_key()));
+    assert!(!h.has_feedback("Playing"));
+}
+
+#[test]
+fn artist_images_can_be_disabled_or_fail() {
+    let mut h = harness(Options::default());
+    h.controller.services.artist_images_enabled = false;
+    let dir = h.dir.path().to_path_buf();
+    h.controller
+        .ui
+        .set_tracks(vec![downloaded_track(&dir, "A")]);
+    h.controller.play_selected_track();
+    h.settle();
+    assert!(
+        !h.http
+            .log
+            .lock()
+            .unwrap()
+            .contains(&"artist.getInfo".to_owned())
+    );
+    assert_eq!(h.controller.ui.artist_name, None);
+
+    let mut failing = harness(Options {
+        route: Box::new(|url, query| {
+            if query.iter().any(|(_, v)| *v == "artist.getInfo") {
+                return Err(HttpError("offline".into()));
+            }
+            lastfm_route()(url, query)
+        }),
+        ..Options::default()
+    });
+    let dir = failing.dir.path().to_path_buf();
+    failing
+        .controller
+        .ui
+        .set_tracks(vec![downloaded_track(&dir, "A")]);
+    failing.controller.play_selected_track();
+    failing.settle();
+    assert!(
+        failing
+            .http
+            .log
+            .lock()
+            .unwrap()
+            .contains(&"artist.getInfo".to_owned())
+    );
+    assert_eq!(failing.controller.ui.artist_page_url, None);
+    assert!(failing.controller.artist_image_cache.is_empty());
+}
+
+#[test]
+fn data_folder_that_cannot_be_created_is_reported() {
+    let mut h = harness(Options::default());
+    std::fs::write(h.repo().data_dir(), b"a file").unwrap();
+    h.controller.open_data_folder();
+    assert!(h.has_feedback("Could not open data folder:"));
+    assert!(h.opened.lock().unwrap().is_empty());
+}
+
+#[test]
+fn scrobbling_needs_a_start_time_and_a_track() {
+    let mut h = harness(Options::default());
+    h.connect();
+    h.controller.maybe_scrobble(30_000, 30_000);
+    h.controller.playback_start_time = Some(1);
+    h.controller.maybe_scrobble(30_000, 30_000);
+    assert!(!h.has_feedback("Submitting Last.fm scrobble"));
+    assert!(!h.controller.scrobble_submitted);
+}
+
+#[test]
+fn continuation_ends_or_picks_a_random_track() {
+    let mut h = harness(Options::default());
+    let dir = h.dir.path().to_path_buf();
+    h.playback_events
+        .lock()
+        .unwrap()
+        .push(PlaybackEvent::Finished);
+    h.controller.tick();
+    assert!(!h.has_feedback("Finished playback"));
+
+    h.controller
+        .ui
+        .set_tracks(vec![downloaded_track(&dir, "A")]);
+    h.controller.set_randomize(true);
+    h.controller.play_selected_track();
+    h.playback_events
+        .lock()
+        .unwrap()
+        .push(PlaybackEvent::Finished);
+    h.controller.tick();
+    assert!(h.has_feedback("Finished playback for A - t."));
+    assert!(h.has_feedback("Playback finished."));
+
+    let first = downloaded_track(&dir, "A");
+    h.controller
+        .ui
+        .set_tracks(vec![first.clone(), downloaded_track(&dir, "B")]);
+    h.controller.select(Some(&first.cache_key()));
+    h.controller.play_selected_track();
+    h.controller.play_next_track();
+    assert!(h.has_feedback("Continuing with random track: B - t."));
+    h.settle();
+}
+
+#[test]
+fn preferences_edge_cases() {
+    let mut h = harness(Options {
+        credentials: credentials_from(|_| Some(String::new())),
+        ..Options::default()
+    });
+    h.controller.disconnect_lastfm();
+    assert!(!h.controller.ui.auth.scrobbling_available);
+
+    let mut h = harness(Options::default());
+    h.connect();
+    h.controller.username_edited("me");
+    h.controller.fetch_loved_tracks();
+    std::fs::remove_file(h.repo().credentials_path()).unwrap();
+    std::fs::create_dir_all(h.repo().credentials_path().join("blocker")).unwrap();
+    h.controller.close_preferences();
+    assert!(h.has_feedback("Could not write"));
+    assert!(h.has_feedback("Saved Last.fm scrobbling preferences for me."));
+    assert!(
+        h.controller.calls.values().all(|call| !call.cancelled),
+        "only authentication calls are cancelled"
+    );
+    h.settle();
+}
+
+#[test]
+fn shutdown_cancels_pending_calls() {
+    let mut h = committed(Options::default());
+    h.controller.fetch_loved_tracks();
+    assert!(!h.controller.calls.is_empty());
+    h.controller.shutdown();
+    assert!(h.controller.calls.values().all(|call| call.cancelled));
+}
+
+#[test]
+fn worker_results_without_new_work() {
+    let mut h = committed(Options::default());
+    h.controller.handle_tracks_updated("me", &[queued("A")]);
+    h.controller.handle_tracks_loaded("me", vec![queued("A")]);
+    assert!(!h.has_feedback("Starting automatic YouTube lookup"));
+    h.controller.youtube_stop_requested = true;
+    h.controller.handle_track_updated("me", &queued("A"));
+    assert!(!h.has_feedback("Starting automatic download queue"));
+    h.controller.handle_tracks_resolved("me");
+    assert!(h.has_feedback("YouTube work stopped; completed items remain saved."));
+    assert!(!h.has_feedback("Resolved YouTube URLs"));
+    assert!(!h.controller.is_busy());
+}
+
+fn idle_worker(h: &Harness, kind: WorkerKind) -> WorkflowWorker {
+    WorkflowWorker {
+        kind,
+        username: "me".into(),
+        generation: h.controller.workflow_generation,
+        cancel: CancelToken::new(),
+        fetch_control: None,
+    }
+}
+
+#[test]
+fn finished_workers_start_the_follow_up_work() {
+    let mut h = committed(Options::default());
+    h.repo().save_tracks("me", &[queued("A")]).unwrap();
+    h.controller.download_worker_active = true;
+    h.controller.handle_tracks_downloaded("me");
+    assert!(h.has_feedback("Starting automatic download queue for resolved tracks."));
+    h.settle();
+
+    let mut h = committed(Options::default());
+    h.repo()
+        .save_tracks("me", &[Track::new("B", "2").unwrap()])
+        .unwrap();
+    let lookup = idle_worker(&h, WorkerKind::Lookup);
+    h.controller.workers.insert(100, lookup);
+    h.controller.pending_lookup_users.insert("me".into());
+    h.controller.forget_worker(100);
+    assert!(h.has_feedback("Starting automatic YouTube lookup for 1 fetched tracks."));
+    h.settle();
+
+    let mut h = committed(Options::default());
+    h.repo().save_tracks("me", &[queued("C")]).unwrap();
+    let download = idle_worker(&h, WorkerKind::Download);
+    h.controller.workers.insert(101, download);
+    h.controller.forget_worker(101);
+    assert!(h.has_feedback("Starting automatic download queue for resolved tracks."));
+    h.settle();
+}
+
+#[test]
+fn fetch_survives_an_unwritable_journal() {
+    let mut h = harness(Options::default());
+    std::fs::create_dir_all(h.repo().user_updates_path("me").unwrap().join("blocker")).unwrap();
+    h.enter("me");
+    h.controller.fetch_loved_tracks();
+    h.settle();
+    assert!(h.has_feedback("Fetch progress for me"));
 }
