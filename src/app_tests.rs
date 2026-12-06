@@ -276,6 +276,36 @@ fn dialogs_cover_the_window_fit_their_content_and_close_with_escape_or_close() {
 }
 
 #[test]
+fn keyboard_shortcuts_work_at_startup_and_after_a_dialog_closed() {
+    use slint::platform::{Key, WindowEvent};
+    let f = fixture();
+    f.window
+        .window()
+        .set_size(slint::LogicalSize::new(1100.0, 820.0));
+    f.window.show().unwrap();
+    let press = |keys: &[slint::SharedString]| {
+        for key in keys {
+            f.window
+                .window()
+                .dispatch_event(WindowEvent::KeyPressed { text: key.clone() });
+        }
+        for key in keys.iter().rev() {
+            f.window
+                .window()
+                .dispatch_event(WindowEvent::KeyReleased { text: key.clone() });
+        }
+    };
+    let preferences = [Key::Control.into(), slint::SharedString::from(",")];
+    press(&preferences);
+    assert_eq!(f.window.get_dialog(), 1, "Ctrl+, at startup");
+    press(&[Key::Escape.into()]);
+    assert_eq!(f.window.get_dialog(), 0);
+    press(&preferences);
+    assert_eq!(f.window.get_dialog(), 1, "Ctrl+, after a dialog closed");
+    f.window.hide().unwrap();
+}
+
+#[test]
 fn workflow_buttons_reach_the_controller() {
     let f = fixture();
     f.window.invoke_username_edited("someone".into());
@@ -414,6 +444,19 @@ fn quit_saves_window_size_and_username() {
     assert_eq!(settings.last_username(), "quitter");
     assert!(settings.window_size().is_some());
     let _ = &f.dir;
+}
+
+#[test]
+fn closing_with_the_title_bar_button_saves_like_quit() {
+    let f = fixture();
+    f.window
+        .window()
+        .set_size(slint::LogicalSize::new(1010.0, 770.0));
+    f.window.invoke_username_edited("closer".into());
+    close_requested(&f.window, &f.controller);
+    let settings = f.controller.borrow().settings().clone();
+    assert_eq!(settings.last_username(), "closer");
+    assert_eq!(settings.window_size(), Some((1010, 770)));
 }
 
 #[test]

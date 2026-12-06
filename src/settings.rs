@@ -62,10 +62,22 @@ fn settings_path_from(xdg_config_home: Option<PathBuf>, home: Option<PathBuf>) -
         .join(format!("{APPLICATION_NAME}.conf"))
 }
 
+/// One `key=value` line: the decoded value and the exact text it was read as.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Entry {
+    key: String,
+    value: String,
+    raw: String,
+}
+
 /// Minimal `QSettings`-compatible INI store that keeps section and key order.
+///
+/// Values the application never changes are written back exactly as read, so
+/// encodings this store does not fully understand (Qt's quoted `@ByteArray`
+/// geometry, string lists) survive a save untouched for upstream.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct IniStore {
-    sections: Vec<(String, Vec<(String, String)>)>,
+    sections: Vec<(String, Vec<Entry>)>,
 }
 
 impl IniStore {
@@ -87,7 +99,8 @@ impl IniStore {
                 continue;
             }
             if let Some((key, value)) = line.split_once('=') {
-                store.set_raw(&section, key.trim(), unquote(value.trim()));
+                let raw = value.trim();
+                store.set_entry(&section, key.trim(), unquote(raw), raw.to_owned());
             }
         }
         store
@@ -102,8 +115,8 @@ impl IniStore {
                 out.push('\n');
             }
             out.push_str(&format!("[{section}]\n"));
-            for (key, value) in entries {
-                out.push_str(&format!("{key}={}\n", quote(value)));
+            for entry in entries {
+                out.push_str(&format!("{}={}\n", entry.key, entry.raw));
             }
         }
         out
@@ -116,17 +129,20 @@ impl IniStore {
         self.sections
             .iter()
             .find(|(name, _)| name == section)
-            .and_then(|(_, entries)| entries.iter().find(|(name, _)| name == key))
-            .map(|(_, value)| value.as_str())
+            .and_then(|(_, entries)| entries.iter().find(|entry| entry.key == key))
+            .map(|entry| entry.value.as_str())
     }
 
     /// Set `group/key`.
     pub fn set(&mut self, path: &str, value: &str) {
         let (section, key) = split_path(path);
-        self.set_raw(section, key, value.to_owned());
+        if self.get(path) == Some(value) {
+            return; // keep the text exactly as read
+        }
+        self.set_entry(section, key, value.to_owned(), quote(value));
     }
 
-    fn set_raw(&mut self, section: &str, key: &str, value: String) {
+    fn set_entry(&mut self, section: &str, key: &str, value: String, raw: String) {
         let index = match self.sections.iter().position(|(name, _)| name == section) {
             Some(index) => index,
             None => {
@@ -135,9 +151,16 @@ impl IniStore {
             }
         };
         let entries = &mut self.sections[index].1;
-        match entries.iter_mut().find(|(name, _)| name == key) {
-            Some(entry) => entry.1 = value,
-            None => entries.push((key.to_owned(), value)),
+        match entries.iter_mut().find(|entry| entry.key == key) {
+            Some(entry) => {
+                entry.value = value;
+                entry.raw = raw;
+            }
+            None => entries.push(Entry {
+                key: key.to_owned(),
+                value,
+                raw,
+            }),
         }
     }
 }
@@ -582,6 +605,32 @@ mod tests {
         assert!(text.contains("geometry=@ByteArray(\\x1\\0)\n"));
         assert!(text.contains("lastusername=\"a, b\"\n"));
         assert!(text.ends_with("[playback]\nmuted=true\n"));
+    }
+
+    #[test]
+    fn quoted_qt_values_are_written_back_byte_for_byte() {
+        // Qt quotes a @ByteArray whose bytes contain ',' ';' or '='; the store must not
+        // decode-and-re-encode it, or upstream reads a corrupted window geometry.
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("myLastFmPlayer.conf");
+        let original = "[window]\ngeometry=\"@ByteArray(\\x1\\xd9,\\0;=\\\"x)\"\n\
+                        list=a, b\n\n[playback]\nvolume=40\n";
+        fs::write(&path, original).unwrap();
+        let settings = AppSettings::open(Some(path.clone()));
+        settings.set_volume_percent(40); // unchanged value keeps its text
+        assert_eq!(fs::read_to_string(&path).unwrap(), original);
+        settings.set_muted(true);
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(
+            text.starts_with(
+                "[window]\ngeometry=\"@ByteArray(\\x1\\xd9,\\0;=\\\"x)\"\nlist=a, b\n"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.ends_with("[playback]\nvolume=40\nmuted=true\n"),
+            "{text}"
+        );
     }
 
     #[test]

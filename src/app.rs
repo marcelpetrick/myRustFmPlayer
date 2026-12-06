@@ -613,17 +613,30 @@ pub fn wire(window: &MainWindow, controller: &SharedController, revision: &Rc<Re
     let weak = window.as_weak();
     on!(on_quit, |c| {
         if let Some(window) = weak.upgrade() {
-            let size = window
-                .window()
-                .size()
-                .to_logical(window.window().scale_factor());
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            c.settings()
-                .set_window_size(size.width as u32, size.height as u32);
+            save_window_size(&window, &c);
         }
         c.shutdown();
         let _ = slint::quit_event_loop();
     });
+}
+
+/// Persist the window size; every way of closing the window does this, as upstream.
+fn save_window_size(window: &MainWindow, controller: &AppController) {
+    let size = window
+        .window()
+        .size()
+        .to_logical(window.window().scale_factor());
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    controller
+        .settings()
+        .set_window_size(size.width as u32, size.height as u32);
+}
+
+/// What closing the window with its title-bar button does: the same as Main → Quit.
+fn close_requested(window: &MainWindow, controller: &SharedController) {
+    let mut controller = controller.borrow_mut();
+    save_window_size(window, &controller);
+    controller.shutdown();
 }
 
 /// Create the window and the controller from `services`.
@@ -695,8 +708,11 @@ pub fn run(screenshot: Option<&Path>) -> Result<(), String> {
         build(production_services(settings), ui).map_err(|error| error.to_string())?;
     let _timer = start_ticking(&window, &controller);
     let close_controller = Rc::clone(&controller);
+    let close_window = window.as_weak();
     window.window().on_close_requested(move || {
-        close_controller.borrow_mut().shutdown();
+        if let Some(window) = close_window.upgrade() {
+            close_requested(&window, &close_controller);
+        }
         let _ = slint::quit_event_loop();
         slint::CloseRequestResponse::HideWindow
     });
