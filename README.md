@@ -6,7 +6,7 @@
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%20or%20later-blue.svg)](LICENSE)
 [![Rust 1.100](https://img.shields.io/badge/Rust-1.100-dea584.svg)](https://www.rust-lang.org/)
 [![Slint 1.19.1](https://img.shields.io/badge/Slint-1.19.1-2379f4.svg)](https://slint.dev/)
-[![Coverage: 96.8%](https://img.shields.io/badge/coverage-96.8%25-brightgreen.svg)](localPipeline.sh)
+[![Coverage: 100%](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](localPipeline.sh)
 [![Clippy: -D warnings](https://img.shields.io/badge/clippy-clean-brightgreen.svg)](localPipeline.sh)
 [![Container: ghcr.io](https://img.shields.io/badge/container-ghcr.io-2496ed.svg)](https://github.com/marcelpetrick/myRustFmPlayer/pkgs/container/myrustfmplayer)
 
@@ -33,12 +33,12 @@ The screenshot is rendered by the real binary from a demo library
 
 ## Product Status
 
-Current version: `0.4.10` — feature-complete rewrite of upstream `v0.0.214`.
+Current version: `0.4.11` — feature-complete rewrite of upstream `v0.0.214`.
 
 Every workflow of the pinned upstream release is ported and replayed by automated
 checks; see the [behavior record](docs/BEHAVIOR_RECORD.md) for the workflow-by-workflow
 evidence and the open deviations, and the [comparison report](docs/COMPARISON.md) for
-measured differences (idle memory 37 MiB instead of 83 MiB).
+measured differences (idle memory 35 MiB instead of 94 MiB).
 
 | Upstream reference | Value |
 | --- | --- |

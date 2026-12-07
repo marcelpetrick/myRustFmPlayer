@@ -7,8 +7,8 @@
   },
   "rewrite": {
     "repository": "https://github.com/marcelpetrick/myRustFmPlayer",
-    "revision": "42aeaef",
-    "release": "v0.4.2"
+    "revision": "fb1992f",
+    "release": "v0.4.11"
   },
   "environment": {
     "os": "Manjaro Linux x86_64",
@@ -22,33 +22,47 @@
   },
   "performance": {
     "idle_peak_rss_mib": {
-      "runs": 3,
+      "runs": 5,
+      "tool": "tools/measure_runtime.sh (empty profile)",
       "upstream": {
-        "median": 83
+        "median": 94,
+        "min": 94,
+        "max": 94
       },
       "rewrite": {
-        "median": 36
+        "median": 35,
+        "min": 34,
+        "max": 35
+      },
+      "populated_demo_library": {
+        "runs": 3,
+        "upstream": {
+          "median": 94
+        },
+        "rewrite": {
+          "median": 38
+        }
       }
     },
-    "rewrite_binary_bytes": 25297600,
-    "rewrite_container_image_mb": 732,
+    "rewrite_binary_bytes": 27572288,
+    "rewrite_container_image_mb": 734,
     "time_to_first_window_ms": {
       "runs": 3,
       "definition": "launch until a top-level window with the application title exists (Xvfb, demo library)",
       "upstream": {
-        "median": 220,
+        "median": 213,
         "values": [
-          220,
-          176,
-          531
+          219,
+          213,
+          201
         ]
       },
       "rewrite": {
-        "median": 270,
+        "median": 208,
         "values": [
-          453,
-          258,
-          270
+          235,
+          208,
+          201
         ]
       }
     },
@@ -56,10 +70,10 @@
       "runs": 3,
       "definition": "utime+stime over 10 s after a 6 s settle, one core = 100",
       "upstream": {
-        "median": 0.4,
+        "median": 0.2,
         "values": [
-          0.4,
-          0.5,
+          0.2,
+          0.2,
           0.4
         ]
       },
@@ -68,7 +82,7 @@
         "values": [
           0.1,
           0.1,
-          0.2
+          0.0
         ]
       }
     }
@@ -80,17 +94,17 @@
       "tests": 14390
     },
     "rewrite": {
-      "production": 10612,
-      "tests": 5432
+      "production": 10902,
+      "tests": 7571
     },
     "change_percent": {
-      "production": 42.1,
-      "tests": -62.3
+      "production": 46.0,
+      "tests": -47.4
     }
   },
   "quality": {
     "upstream_line_coverage_percent": 99.52,
-    "rewrite_line_coverage_percent": 96.84,
+    "rewrite_line_coverage_percent": 100.0,
     "upstream_tests": 1056
   },
   "effort": {

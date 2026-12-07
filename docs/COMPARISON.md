@@ -10,7 +10,7 @@ screenshots, startup time and idle CPU with
 
 | Item | Upstream | Rewrite |
 | --- | --- | --- |
-| Revision | `bf2abcc` (v0.0.214) | `42aeaef` (v0.4.2) at measurement time |
+| Revision | `bf2abcc` (v0.0.214) | `fb1992f` (v0.4.10) + docs, measured as v0.4.11 |
 | Toolchain | Python 3.14.10, PyQt6 6.12.1 | rustc 1.100.1, Slint 1.19.1 |
 | Machine | Intel i9-12900H (20 threads), 31 GiB RAM, Manjaro Linux x86_64 (same host for both) | same |
 | Display | Xvfb 1280×900×24, empty XDG profile | same |
@@ -19,11 +19,12 @@ screenshots, startup time and idle CPU with
 
 | Measure | Upstream | Rewrite | Change |
 | --- | --- | --- | --- |
-| Idle peak RSS after start (median of 3) | 83 MiB | 36 MiB | −57 % |
-| Time to first window (median of 3; runs) | 220 ms (176–531) | 270 ms (258–453) | no meaningful difference |
-| Idle CPU, 10 s after the window settled (median of 3, one core = 100 %) | 0.4 % | 0.1 % | −0.3 points |
-| Deliverable | wheel + Python 3.14 + PyQt6/Qt 6 runtime | one 25.3 MB (25 297 600 bytes) static-ish binary (+ system ALSA/fontconfig/xkbcommon) | — |
-| Container image | — | 732 MB (Debian trixie, ffmpeg, Noto CJK + emoji fonts, Xvfb) | — |
+| Idle peak RSS after start, empty profile (`measure_runtime.sh`, median of 5) | 94 MiB | 35 MiB | −63 % |
+| Idle peak RSS, populated demo library (median of 3) | 94 MiB | 38 MiB | −60 % |
+| Time to first window (median of 3; runs) | 213 ms (201–219) | 208 ms (201–235) | no meaningful difference |
+| Idle CPU, 10 s after the window settled (median of 3, one core = 100 %) | 0.2 % | 0.1 % | −0.1 points |
+| Deliverable | wheel + Python 3.14 + PyQt6/Qt 6 runtime | one 27.6 MB (27 572 288 bytes) static-ish binary (+ system ALSA/fontconfig/xkbcommon) | — |
+| Container image | — | 734 MB (Debian trixie, ffmpeg, Noto CJK + emoji fonts, Xvfb) | — |
 
 Throughput of lookups and downloads is bounded by `yt-dlp` and the network in both
 programs; both use the same 1–5 process limit, so no difference is claimed.
@@ -35,8 +36,8 @@ English) with a stub `yt-dlp`, so both programs sit in the same "Searching" stat
 
 | Part | Upstream | Rewrite | Change |
 | --- | --- | --- | --- |
-| Production | 7 468 (Python) | 10 612 (Rust + Slint) | +42 % |
-| Tests | 14 390 | 5 432 | −62 % |
+| Production | 7 468 (Python) | 10 902 (Rust + Slint) | +46 % |
+| Tests | 14 390 | 7 571 | −47 % |
 
 Moved into dependencies: HTTP (`ureq`), audio output (`rodio`/`cpal`), image decoding
 (`image`), UI toolkit (Slint). Upstream's large test volume comes from its mutation-
