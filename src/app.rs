@@ -313,7 +313,7 @@ pub fn sync(window: &MainWindow, controller: &AppController, last: &mut SyncStat
             }
         })
         .collect();
-    window.set_rows(ModelRc::new(VecModel::from(track_rows)));
+    update_rows(window, track_rows);
     window.set_selected_index(
         selected_index
             .and_then(|index| i32::try_from(index).ok())
@@ -399,6 +399,28 @@ pub fn sync(window: &MainWindow, controller: &AppController, last: &mut SyncStat
     window.set_scrobbling_enabled(ui.auth.scrobbling_enabled);
     window.set_about_text(shared(&about_text()));
     window.set_licenses_text(shared(&licenses_text()));
+}
+
+/// Updates the table model in place. A fresh model would recreate every row
+/// element, so the second click of a double-click (the first one selects and
+/// re-syncs) would land on a new TouchArea and never count as a double-click.
+fn update_rows(window: &MainWindow, rows: Vec<TrackRow>) {
+    let current = window.get_rows();
+    let Some(model) = current.as_any().downcast_ref::<VecModel<TrackRow>>() else {
+        window.set_rows(ModelRc::new(VecModel::from(rows)));
+        return;
+    };
+    let keep = rows.len();
+    for (index, row) in rows.into_iter().enumerate() {
+        if index >= model.row_count() {
+            model.push(row);
+        } else if model.row_data(index).as_ref() != Some(&row) {
+            model.set_row_data(index, row);
+        }
+    }
+    while model.row_count() > keep {
+        model.remove(keep);
+    }
 }
 
 fn browser_choices() -> ModelRc<SharedString> {

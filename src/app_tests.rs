@@ -543,8 +543,8 @@ fn ticking_and_artwork() {
     sync(&f.window, &f.controller.borrow(), &mut revision);
     assert!(!f.window.get_has_artist_image());
     assert!(
-        f.window.get_rows() != rows,
-        "a real change rebuilds the table"
+        f.window.get_rows() == rows,
+        "a real change updates the table model in place"
     );
     // The testing backend has no renderer: the screenshot must fail cleanly.
     let _ = save_screenshot(&f.window, &f.dir.path().join("shot.png"));
@@ -715,4 +715,67 @@ static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::n
 
 fn count_call(_window: &MainWindow) {
     CALLS.fetch_add(1, Ordering::SeqCst);
+}
+
+#[test]
+fn the_table_model_is_updated_in_place_so_double_clicks_survive_a_selection() {
+    let f = fixture();
+    let row = |key: &str| TrackRow {
+        cache_key: key.into(),
+        ..TrackRow::default()
+    };
+    update_rows(&f.window, vec![row("a"), row("b")]);
+    let model = f.window.get_rows();
+    update_rows(&f.window, vec![row("a"), row("c"), row("d")]);
+    update_rows(&f.window, vec![row("a"), row("c")]);
+    assert!(f.window.get_rows() == model, "the model was replaced");
+    let keys: Vec<String> = model.iter().map(|r| r.cache_key.to_string()).collect();
+    assert_eq!(keys, ["a", "c"]);
+}
+
+/// Two real pointer clicks on a row: the first selects (and re-syncs the table),
+/// the second must still land on the same row element and play the track.
+#[test]
+fn double_clicking_a_row_plays_the_track() {
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::{PointerEventButton, WindowEvent};
+    let f = fixture();
+    let audio = f.dir.path().join("a.webm");
+    std::fs::write(&audio, b"audio").unwrap();
+    f.controller.borrow_mut().ui.set_tracks(vec![Track {
+        status: TrackStatus::Downloaded,
+        local_path: Some(audio.to_string_lossy().into_owned()),
+        ..Track::new("A", "1").unwrap()
+    }]);
+    let mut revision = SyncState::default();
+    sync(&f.window, &f.controller.borrow(), &mut revision);
+    f.window
+        .window()
+        .set_size(slint::LogicalSize::new(1100.0, 820.0));
+    f.window.show().unwrap();
+    let label = format!("A — 1, {}", f.window.get_rows().row_data(0).unwrap().status);
+    let row = ElementHandle::find_by_accessible_label(&f.window, &label)
+        .find(|element| element.size().width > 0.0)
+        .expect("the row of track A");
+    let (origin, size) = (row.absolute_position(), row.size());
+    let position =
+        slint::LogicalPosition::new(origin.x + size.width / 2.0, origin.y + size.height / 2.0);
+    let button = PointerEventButton::Left;
+    for _ in 0..2 {
+        f.window
+            .window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
+        f.window
+            .window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
+    }
+    assert_ne!(
+        f.window.get_now_playing(),
+        "Not playing",
+        "double-click did not play: {}",
+        f.window.get_status_text()
+    );
+    f.window.hide().unwrap();
 }
